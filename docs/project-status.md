@@ -6,7 +6,7 @@
 
 > **Local dev confirmed working:** API starts, DB created, migrations applied, seed runs. Run with `dotnet run` from `src/HCM.API`. Login: `admin` / `Admin@123!`.
 
-> **FHIR Challenge (2026-11-28):** all build phases (0–7) done on branch `feature/fhir-challenge` — backend, Angular workspace, demo seed (16 patients live in the sandbox), tests (+135) and docs. Remaining before the Dec 3 demo: add `ChallengeFhir__BearerToken` to `hcm-prod-api` App Settings (not present as of 2026-11-28), merge to `main` (deploys prod), run `SEED=1 node scripts/challenge-smoke.mjs` against prod on demo morning, record the backup video. See [fhir-challenge-report.html](fhir-challenge-report.html).
+> **FHIR Challenge (2026-11-28):** all build phases (0–7) done on branch `feature/fhir-challenge` — backend, Angular workspace, demo seed (16 patients live in the sandbox), tests (+158) and docs. Remaining before the Dec 3 demo: add `ChallengeFhir__BearerToken` to `hcm-prod-api` App Settings (not present as of 2026-11-28), merge to `main` (deploys prod), run `SEED=1 node scripts/challenge-smoke.mjs` against prod on demo morning, record the backup video. See [fhir-challenge-report.html](fhir-challenge-report.html).
 
 > Update this file at the start of each working session. It should answer: where are we, what's blocking us, what's next.
 
