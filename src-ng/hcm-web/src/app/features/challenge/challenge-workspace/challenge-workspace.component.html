@@ -1,0 +1,93 @@
+<div class="page-head">
+  <div>
+    <h1>FHIR Challenge — Patients</h1>
+    <p class="source">Live data from the Medblocks FHIR R4 server · nothing here is stored in HCMS</p>
+  </div>
+  <button *appHasRole="writerRoles" mat-flat-button color="primary" (click)="openNew()">
+    <mat-icon>person_add</mat-icon> New patient <span class="kbd light">n</span>
+  </button>
+</div>
+
+<div class="split">
+  <!-- ── List pane ── -->
+  <section class="list-pane">
+    <div class="toolbar">
+      <label class="search">
+        <mat-icon>search</mat-icon>
+        <input #searchBox [formControl]="search" placeholder="Search by name…" autocomplete="off" aria-label="Search patients by name" />
+        <span class="kbd">/</span>
+      </label>
+      <div class="chips">
+        <button type="button" class="chip" [class.on]="sortByRisk()" (click)="toggleSortByRisk()" [attr.aria-pressed]="sortByRisk()">⇅ Sort by risk</button>
+        <button type="button" class="chip" [class.on]="highMediumOnly()" (click)="toggleHighMedium()" [attr.aria-pressed]="highMediumOnly()">High / Medium only</button>
+        <span class="hint">{{ sortByRisk() ? 'Sorted by risk across loaded rows' : 'A–Z within each page' }}</span>
+      </div>
+    </div>
+
+    @if (listError()) {
+      <div class="list-error" role="alert">{{ listError() }} <button mat-stroked-button (click)="load()">Retry</button></div>
+    }
+
+    <table class="plist" aria-label="Challenge patients">
+      <thead><tr><th>Patient</th><th>Gender</th><th>DOB · Age</th><th>NEWS2</th></tr></thead>
+      <tbody>
+        @if (loading()) {
+          @for (i of [1,2,3,4,5,6]; track i) {
+            <tr class="skel"><td><div></div></td><td><div></div></td><td><div></div></td><td><div></div></td></tr>
+          }
+        } @else {
+          @for (row of visibleRows(); track row.patient.id; let index = $index) {
+            <tr class="p" [class.sel]="row.patient.id === id()" [class.cursor]="index === cursor()" (click)="select(row.patient.id)">
+              <td><div class="name">{{ row.patient.family || '(no family name)' }}, {{ row.patient.givenNames.join(' ') }}</div></td>
+              <td class="cap">{{ row.patient.gender ?? '—' }}</td>
+              <td>
+                @if (row.patient.birthDate) { {{ row.patient.birthDate | date:'dd MMM yyyy' }} <div class="sub">{{ row.patient.age }} y</div> } @else { — }
+              </td>
+              <td>
+                <span class="risk" [class]="row.risk ? 'r-' + row.risk.band : 'r-none'"
+                      [matTooltip]="row.risk?.isPartial ? 'Partial score: ' + row.risk!.missing.join(', ') + ' not recorded' : ''">
+                  {{ riskLabel(row) }}@if (row.risk?.isPartial) {*}
+                </span>
+                @if (row.risk?.isStale) { <span class="stale" matTooltip="Latest vitals are older than 24 h">⏱</span> }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="empty">
+              @if (search.value) { No patients match “{{ search.value }}”. <div class="sub">Search matches the start of given or family names.</div> }
+              @else if (highMediumOnly()) { No High or Medium risk patients in the loaded rows. }
+              @else { No patients yet. }
+            </td></tr>
+          }
+        }
+      </tbody>
+    </table>
+
+    <footer class="list-foot">
+      <span>Showing {{ rows().length }}@if (total() !== null) { of {{ total() }} }</span>
+      @if (nextPageToken()) {
+        <button mat-stroked-button (click)="loadMore()" [disabled]="loadingMore()">{{ loadingMore() ? 'Loading…' : 'Load more' }}</button>
+      }
+    </footer>
+    <p class="legend">* partial NEWS2 (some vitals not recorded) · ⏱ vitals older than 24 h · keys: <span class="kbd">↑</span><span class="kbd">↓</span> <span class="kbd">Enter</span></p>
+  </section>
+
+  <!-- ── Detail pane ── -->
+  <section class="detail-pane">
+    @if (id(); as patientId) {
+      <app-challenge-patient-detail [patientId]="patientId" [refresh]="detailRefresh()" (edit)="openEdit($event)" />
+    } @else {
+      <div class="placeholder">
+        <mat-icon>monitor_heart</mat-icon>
+        <p>Select a patient to see vitals, problems, medications and NEWS2.</p>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- ── Create / edit drawer ── -->
+<div class="scrim" [class.on]="drawerOpen()" (click)="closeDrawer()"></div>
+<aside class="drawer" [class.on]="drawerOpen()" [attr.aria-hidden]="!drawerOpen()">
+  @if (drawerOpen()) {
+    <app-challenge-patient-form [patient]="editing()" (saved)="onSaved($event)" (cancelled)="closeDrawer()" />
+  }
+</aside>

@@ -193,7 +193,7 @@ This applies beyond phase reports (which have their own stricter checklist above
 
 ## FHIR Challenge module
 
-Demo day: 2026-12-03. Branch: `feature/fhir-challenge`.
+Demo day: 2026-12-03. Branch: `feature/fhir-challenge`. **Status (2026-11-28): build phases 0–7 complete** — see [docs/fhir-challenge-report.html](docs/fhir-challenge-report.html).
 
 - **Plan:** [docs/FHIR_CHALLENGE_PLAN.md](docs/FHIR_CHALLENGE_PLAN.md). Follow the phases in order.
 - **Recon findings:** [docs/challenge-recon.md](docs/challenge-recon.md).
@@ -204,7 +204,7 @@ Demo day: 2026-12-03. Branch: `feature/fhir-challenge`.
 - **FHIR client:** Firely `FhirClient` over `IHttpClientFactory`, named client `"ChallengeFhir"`. No hand-rolled FHIR JSON.
 - **Endpoints:** everything lives under `/api/challenge`. A thin `ChallengeController` calls `IChallengePatientDataHandler`. No MediatR, and no YARP `/fhir/*` passthrough, because it would collide with `/fhir/R4/`.
 - **Data ownership:** challenge data is **not** stored in the HCMS DB. The only exception is the explicit one-time "Open HCMS case" copy. There is no sync in either direction.
-- **Pagination:** FHIR next links travel as opaque base64url page tokens. Validate that the decoded host equals the BaseUrl host (SSRF guard).
+- **Pagination:** FHIR next links travel as opaque base64url page tokens. Validate that the decoded host equals the BaseUrl host (SSRF guard). Upstream sort is `_sort=_id` + `_total=accurate` — never `_sort=family` (HAPI drops rows for multi-name patients).
 - **Retries:** GET only. Never retry POST or PUT.
 - **Tests:** every new DataHandler method and calculator gets xUnit tests. Run `dotnet test` before declaring a phase done.
 

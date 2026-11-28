@@ -7,6 +7,8 @@
 > How to drive it: *"Read docs/FHIR_CHALLENGE_PLAN.md and execute Phase N. Stop at the acceptance criteria and show me the results."*
 >
 > UI prototype: [docs/fhir-challenge-prototype.html](fhir-challenge-prototype.html)
+>
+> **Status 2026-11-28:** Phases 0–7 built and tested (Phase 8 README done; video + prod deploy pending). Report: [fhir-challenge-report.html](fhir-challenge-report.html). Deviations from this plan are listed in [challenge-recon.md](challenge-recon.md) → "Adjustments".
 
 ---
 

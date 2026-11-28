@@ -111,3 +111,5 @@ Other vital-sign codes are present but not needed: BMI 39156-5/59576-9, height 8
    - The seeder writes **new demo patients** tagged `urn:hcms:challenge|demo-seed` and never modifies the 10 existing ones.
    - Suggestion: run Phase 5 straight after Phase 3.
 9. **Stale and partial states** must look good in the UI, because the existing 10 patients will always show them.
+10. **Found during build (2026-11-28): `_sort=family` loses rows.** Synthea patients have several names; HAPI joins on every name, applies the page limit, then removes duplicates, so page 1 of 20 returned 17 rows and 3 patients were never shown (23 of 26). `_sort=_id` pages correctly at every page size, so the gateway sorts by `_id` and the handler orders each page A–Z. The UI says "A–Z within each page".
+11. **First request after start-up took ~17 s** (Firely model reflection). `ChallengeFhirWarmupService` now pre-loads it in the background; warm list calls take ~0.5–0.8 s.

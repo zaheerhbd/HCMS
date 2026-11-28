@@ -51,6 +51,11 @@ export const routes: Routes = [
           import('./features/fhir/fhir.routes').then(m => m.FHIR_ROUTES)
       },
       {
+        path: 'challenge',
+        loadChildren: () =>
+          import('./features/challenge/challenge.routes').then(m => m.CHALLENGE_ROUTES)
+      },
+      {
         path: 'admin',
         canActivate: [roleGuard],
         data: { roles: ['Admin'] },

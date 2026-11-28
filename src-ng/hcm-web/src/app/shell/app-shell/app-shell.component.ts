@@ -50,6 +50,7 @@ export class AppShellComponent implements OnInit {
     { label: 'Appointments', icon: 'event',                route: '/appointments' },
     { label: 'Reports',      icon: 'bar_chart',            route: '/reports' },
     { label: 'FHIR',         icon: 'hub',                  route: '/fhir' },
+    { label: 'FHIR Challenge', icon: 'monitor_heart',      route: '/challenge' },
     { label: 'Admin',        icon: 'admin_panel_settings', route: '/admin', roles: ['Admin'] }
   ];
 
