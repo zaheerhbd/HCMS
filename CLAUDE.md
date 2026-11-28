@@ -191,6 +191,25 @@ This applies beyond phase reports (which have their own stricter checklist above
 
 ---
 
+## FHIR Challenge module
+
+Demo day: 2026-12-03. Branch: `feature/fhir-challenge`.
+
+- **Plan:** [docs/FHIR_CHALLENGE_PLAN.md](docs/FHIR_CHALLENGE_PLAN.md). Follow the phases in order.
+- **Recon findings:** [docs/challenge-recon.md](docs/challenge-recon.md).
+- **UI prototype:** [docs/fhir-challenge-prototype.html](docs/fhir-challenge-prototype.html).
+- **Config:** external FHIR server settings live in section `ChallengeFhir` (BaseUrl, BearerToken, TimeoutSeconds, DefaultPageSize).
+  - BearerToken comes from `dotnet user-secrets` locally and from App Service Application Settings (`ChallengeFhir__BearerToken`) in prod.
+  - **Never commit, log, or return the token to the client.**
+- **FHIR client:** Firely `FhirClient` over `IHttpClientFactory`, named client `"ChallengeFhir"`. No hand-rolled FHIR JSON.
+- **Endpoints:** everything lives under `/api/challenge`. A thin `ChallengeController` calls `IChallengePatientDataHandler`. No MediatR, and no YARP `/fhir/*` passthrough, because it would collide with `/fhir/R4/`.
+- **Data ownership:** challenge data is **not** stored in the HCMS DB. The only exception is the explicit one-time "Open HCMS case" copy. There is no sync in either direction.
+- **Pagination:** FHIR next links travel as opaque base64url page tokens. Validate that the decoded host equals the BaseUrl host (SSRF guard).
+- **Retries:** GET only. Never retry POST or PUT.
+- **Tests:** every new DataHandler method and calculator gets xUnit tests. Run `dotnet test` before declaring a phase done.
+
+---
+
 ## Current Phase
 
 **Phase 8 — Testing, Security & Polish** (In Progress — backend unit + integration tests and Angular unit tests done; coverage/CI, E2E, security hardening and prod polish remaining). Phases 1–4, 6, 7 and 9 are complete; Phase 5 has only manual FHIR verification checks left.

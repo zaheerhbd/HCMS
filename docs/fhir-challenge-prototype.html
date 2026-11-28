@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HCMS — FHIR Challenge UI Prototype</title>
+<style>
+/* ===== Theme tokens (light default, dark via prefers-color-scheme or toggle) ===== */
+:root{
+  --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --brand:#1e3a8a; --brand-2:#1976d2; --brand-soft:#e3f2fd;
+  --ok:#2e7d32; --ok-soft:#e8f5e9; --warn:#e65100; --warn-soft:#fff3e0; --amber:#b45309; --amber-soft:#fef3c7;
+  --bad:#c62828; --bad-soft:#ffebee; --purple:#6a1b9a;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.06);
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]){
+  --bg:#0b1220; --surface:#111a2e; --surface-2:#0f1729; --text:#e2e8f0; --muted:#94a3b8; --line:#1f2a44;
+  --brand:#1e3a8a; --brand-2:#60a5fa; --brand-soft:#172554;
+  --ok:#4ade80; --ok-soft:#052e16; --warn:#fb923c; --warn-soft:#431407; --amber:#fbbf24; --amber-soft:#422006;
+  --bad:#f87171; --bad-soft:#450a0a; --purple:#c084fc; --shadow:0 1px 2px rgba(0,0,0,.4);
+}}
+:root[data-theme=dark]{
+  --bg:#0b1220; --surface:#111a2e; --surface-2:#0f1729; --text:#e2e8f0; --muted:#94a3b8; --line:#1f2a44;
+  --brand:#1e3a8a; --brand-2:#60a5fa; --brand-soft:#172554;
+  --ok:#4ade80; --ok-soft:#052e16; --warn:#fb923c; --warn-soft:#431407; --amber:#fbbf24; --amber-soft:#422006;
+  --bad:#f87171; --bad-soft:#450a0a; --purple:#c084fc; --shadow:0 1px 2px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Roboto,"Segoe UI","Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;font-size:15px}
+a{color:var(--brand-2)}
+code{font-family:var(--mono);font-size:.86em;background:var(--surface-2);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+
+/* ===== Page layout: sticky TOC + content ===== */
+.page{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:22px 16px;border-right:1px solid var(--line);background:var(--surface)}
+.toc h1{font-size:15px;margin:0 0 4px}
+.toc .sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+.toc a{display:block;padding:6px 10px;border-radius:6px;color:var(--muted);text-decoration:none;font-size:13.5px;border-left:3px solid transparent}
+.toc a:hover{background:var(--surface-2);color:var(--text)}
+.toc a.active{color:var(--brand-2);background:var(--brand-soft);border-left-color:var(--brand-2);font-weight:600}
+.toc .theme{margin-top:18px;width:100%;padding:7px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
+main{padding:28px 36px 80px;max-width:1280px}
+section{margin-bottom:56px;scroll-margin-top:16px}
+h2{font-size:22px;margin:0 0 6px}
+h3{font-size:16px;margin:22px 0 8px}
+.lead{color:var(--muted);margin:0 0 18px;max-width:820px}
+.analogy{border-left:4px solid var(--purple);background:var(--surface);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;font-size:14px;box-shadow:var(--shadow)}
+.analogy b{color:var(--purple)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table.doc{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--surface);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+table.doc th,table.doc td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.doc th{background:var(--surface-2);font-weight:600}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0}
+details summary{cursor:pointer;font-weight:600}
+.pill{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;font-weight:600}
+
+/* ===== Mock app frame (mirrors HCMS shell: navy 240px sidebar, #f1f5f9 content) ===== */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px;font-size:13px}
+.controls label{display:flex;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--line);padding:5px 10px;border-radius:6px}
+.controls select{font:inherit;background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:4px}
+.app{display:grid;grid-template-columns:190px 1fr;height:680px;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);position:relative;background:var(--bg)}
+.app-nav{background:#1e3a8a;color:#fff;padding:14px 10px;font-size:13px}
+.app-nav .logo{font-weight:700;display:flex;gap:8px;align-items:center;margin-bottom:16px;padding:0 6px}
+.app-nav .item{padding:8px 10px;border-radius:6px;color:rgba(255,255,255,.75);margin-bottom:2px}
+.app-nav .item.on{background:rgba(255,255,255,.15);color:#fff;font-weight:600}
+.app-nav .tag{font-size:10px;background:#fbbf24;color:#1e293b;border-radius:4px;padding:0 5px;margin-left:4px;font-weight:700}
+.app-main{display:grid;grid-template-rows:auto 1fr;min-width:0}
+.app-top{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);font-size:13px}
+.app-top .crumb{color:var(--muted)}
+.app-top .user{display:flex;gap:8px;align-items:center}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--brand-2);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+.split{display:grid;grid-template-columns:minmax(380px,46%) 1fr;min-height:0}
+.pane{overflow:auto;min-height:0}
+.list-pane{border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column}
+.toolbar{padding:12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:2}
+.row{display:flex;gap:8px;align-items:center}
+.search{flex:1;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--surface-2)}
+.search input{border:0;outline:0;background:transparent;color:var(--text);font:inherit;width:100%}
+.kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--muted);background:var(--surface)}
+.btn{font:inherit;font-size:13px;border-radius:7px;padding:7px 12px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--brand-2);border-color:var(--brand-2);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer;background:var(--surface);color:var(--muted);user-select:none}
+.chip.on{background:var(--brand-soft);color:var(--brand-2);border-color:var(--brand-2);font-weight:600}
+.hint{font-size:11.5px;color:var(--muted)}
+.plist{width:100%;border-collapse:collapse;font-size:13px}
+.plist th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:600}
+.plist td{padding:9px 12px;border-bottom:1px solid var(--line)}
+.plist tr.p{cursor:pointer}
+.plist tr.p:hover{background:var(--surface-2)}
+.plist tr.sel{background:var(--brand-soft)}
+.plist tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--brand-2)}
+.name{font-weight:600}
+.sm{font-size:11.5px;color:var(--muted)}
+.risk{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.r-Low{background:var(--ok-soft);color:var(--ok)}
+.r-LowMedium{background:var(--amber-soft);color:var(--amber)}
+.r-Medium{background:var(--warn-soft);color:var(--warn)}
+.r-High{background:var(--bad-soft);color:var(--bad)}
+.r-None{background:var(--surface-2);color:var(--muted);border:1px dashed var(--line)}
+.stale{font-size:10.5px;color:var(--amber);margin-left:4px}
+.list-foot{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-top:auto;border-top:1px solid var(--line)}
+.skel td div{height:12px;border-radius:4px;background:linear-gradient(90deg,var(--surface-2),var(--line),var(--surface-2));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.empty{padding:36px 16px;text-align:center;color:var(--muted);font-size:13.5px}
+.err{margin:12px;padding:10px 12px;border-radius:8px;background:var(--bad-soft);color:var(--bad);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+/* ----- detail pane ----- */
+.detail{padding:16px 18px}
+.dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.dhead h3{margin:0;font-size:19px}
+.vitals{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.vt{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 10px;position:relative}
+.vt .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.vt .val{font-size:19px;font-weight:700;margin:2px 0 0}
+.vt .val small{font-size:11px;color:var(--muted);font-weight:500}
+.vt.abn{border-color:var(--warn);background:var(--warn-soft)}
+.vt.crit{border-color:var(--bad);background:var(--bad-soft)}
+.vt svg{display:block;width:100%;height:24px;margin-top:4px}
+.vt .pts{position:absolute;top:7px;right:8px;font-size:10.5px;font-weight:700;color:var(--muted)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.box h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.box ul{margin:0;padding:0;list-style:none;font-size:13px}
+.box li{padding:5px 0;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;gap:8px}
+.box li:last-child{border:0}
+.news{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}
+.news .score{text-align:center;border-radius:10px;padding:10px 0}
+.news .score b{display:block;font-size:30px;line-height:1}
+.bars{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;font-size:11px;text-align:center}
+.bars div{border-radius:6px;padding:5px 2px;background:var(--surface-2);border:1px solid var(--line)}
+.bars b{display:block;font-size:15px}
+.foot{font-size:11px;color:var(--muted);margin-top:8px}
+.placeholder{height:100%;display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center;padding:20px}
+
+/* ----- drawer ----- */
+.scrim{position:absolute;inset:0;background:rgba(15,23,42,.25);opacity:0;pointer-events:none;transition:.2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:360px;background:var(--surface);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.12);transform:translateX(105%);transition:transform .22s ease;display:flex;flex-direction:column;z-index:5}
+.drawer.on{transform:none}
+.drawer header{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.drawer header h4{margin:0;font-size:16px}
+.drawer form{padding:14px 16px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px}
+.fld label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+.fld input,.fld select{width:100%;font:inherit;padding:8px 10px;border-radius:7px;border:1px solid var(--line);background:var(--surface-2);color:var(--text)}
+.fld.bad input,.fld.bad select{border-color:var(--bad);background:var(--bad-soft)}
+.fld .msg{font-size:11.5px;color:var(--bad);min-height:15px;margin-top:3px}
+.fld .help{font-size:11px;color:var(--muted)}
+.drawer footer{padding:12px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.conflict{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber);border-radius:8px;padding:9px 11px;font-size:12.5px;display:none}
+.conflict.on{display:block}
+.toast{position:absolute;bottom:16px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;background:#0f172a;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;transition:.25s;z-index:9;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+/* ----- network log ----- */
+.net{margin-top:12px;background:#0f172a;color:#cbd5e1;border-radius:10px;font-family:var(--mono);font-size:12px;max-height:190px;overflow:auto}
+.net header{position:sticky;top:0;background:#1e293b;padding:7px 12px;display:flex;justify-content:space-between;color:#94a3b8;font-family:Roboto,sans-serif;font-size:12px}
+.net .l{padding:4px 12px;border-bottom:1px solid #1e293b;display:grid;grid-template-columns:62px 56px 1fr auto;gap:8px}
+.net .l.up{color:#64748b;padding-left:28px}
+.net .m{font-weight:700;color:#93c5fd}
+.net .s2{color:#4ade80}.net .s4{color:#fbbf24}.net .s1{color:#a78bfa}
+
+/* ===== static state mocks ===== */
+.states{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.mini{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:var(--shadow)}
+.mini .cap{padding:8px 12px;font-size:12.5px;font-weight:600;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.mini .body{padding:10px;font-size:12.5px}
+svg text{font-family:Roboto,"Segoe UI",sans-serif}
+@media (max-width:1100px){.page{grid-template-columns:1fr}.toc{position:static;height:auto}.split{grid-template-columns:1fr}.states,.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="page">
+<nav class="toc" id="toc">
+  <h1>FHIR Challenge — UI Prototype</h1>
+  <div class="sub">HCMS · demo Dec 3, 2026 · mock data only</div>
+  <a href="#overview">1. Overview &amp; data ownership</a>
+  <a href="#live">2. Interactive prototype</a>
+  <a href="#list">3. Patient list (Week 1)</a>
+  <a href="#drawer">4. Create / Edit drawer</a>
+  <a href="#detail-doc">5. Patient detail (Week 2)</a>
+  <a href="#risk">6. NEWS2 risk board</a>
+  <a href="#states">7. Loading, empty, error &amp; roles</a>
+  <a href="#calls">8. What each click calls</a>
+  <a href="#notdone">9. Not in this prototype</a>
+  <button class="theme" id="themeBtn">Toggle light / dark</button>
+</nav>
+
+<main>
+<!-- ================================================================ 1 -->
+<section id="overview">
+  <h2>1. Overview &amp; data ownership</h2>
+  <p class="lead">A new <b>FHIR Challenge</b> area inside HCMS lets a clinician list, search, create and edit patients on the Medblocks FHIR server. It opens a one-screen clinical summary and ranks patients by NEWS2 early-warning score. The look follows the existing HCMS shell: navy sidebar, light content area and Material-style controls.</p>
+  <div class="card">
+  <svg viewBox="0 0 900 250" width="100%" role="img" aria-label="Data ownership diagram">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+    <g style="color:var(--muted)" font-size="13">
+      <rect x="20" y="20" width="250" height="64" rx="10" fill="var(--brand-soft)" stroke="var(--brand-2)"/>
+      <text x="145" y="46" text-anchor="middle" fill="var(--text)" font-weight="700">HCMS screens (existing)</text>
+      <text x="145" y="66" text-anchor="middle" fill="var(--muted)">/patients · /cases · /tasks</text>
+      <rect x="630" y="20" width="250" height="64" rx="10" fill="var(--amber-soft)" stroke="var(--amber)"/>
+      <text x="755" y="46" text-anchor="middle" fill="var(--text)" font-weight="700">FHIR Challenge screens (new)</text>
+      <text x="755" y="66" text-anchor="middle" fill="var(--muted)">/challenge/patients</text>
+      <rect x="20" y="166" width="250" height="64" rx="10" fill="var(--surface-2)" stroke="var(--line)"/>
+      <text x="145" y="192" text-anchor="middle" fill="var(--text)" font-weight="700">HCMS SQL database</text>
+      <text x="145" y="212" text-anchor="middle" fill="var(--muted)">your patients, cases, notes</text>
+      <rect x="630" y="166" width="250" height="64" rx="10" fill="var(--surface-2)" stroke="var(--line)"/>
+      <text x="755" y="192" text-anchor="middle" fill="var(--text)" font-weight="700">Medblocks FHIR server</text>
+      <text x="755" y="212" text-anchor="middle" fill="var(--muted)">challenge patients, vitals, meds</text>
+      <rect x="330" y="96" width="240" height="58" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="450" y="120" text-anchor="middle" fill="var(--text)" font-weight="700">HCMS API /api/challenge/*</text>
+      <text x="450" y="140" text-anchor="middle" fill="var(--muted)">adds token · batches · NEWS2</text>
+      <line x1="145" y1="86" x2="145" y2="162" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M700 86 C700 110 600 110 572 120" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M572 140 C640 150 720 150 740 162" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M630 210 C460 250 440 250 272 210" fill="none" stroke="var(--purple)" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+      <text x="450" y="244" text-anchor="middle" fill="var(--purple)" font-size="12">optional one-time copy: "Open HCMS case" (Phase 6)</text>
+      <line x1="300" y1="30" x2="300" y2="80" stroke="var(--line)"/>
+      <text x="450" y="40" text-anchor="middle" fill="var(--muted)" font-size="12">No automatic sync between the two</text>
+    </g>
+  </svg>
+  </div>
+  <div class="analogy"><b>Analogy:</b> the challenge screens are a <i>window into another hospital's filing room</i>. You can read and update their folders, but nothing is photocopied into your own cabinet. "Open HCMS case" is deliberately taking <i>one</i> photocopy when you decide to take that patient on.</div>
+</section>
+
+<!-- ================================================================ 2 -->
+<section id="live">
+  <h2>2. Interactive prototype</h2>
+  <p class="lead">Try it: type in search, click a row, press <span class="kbd">n</span> for a new patient, sort by risk, and switch the role to ReadOnly. The dark strip underneath shows the calls the real app would make: HCMS API calls, and indented, the upstream FHIR calls.</p>
+  <div class="controls">
+    <label>Signed in as <select id="role"><option>Clinician</option><option>CareCoordinator</option><option>ReadOnly</option></select></label>
+    <label><input type="checkbox" id="simConflict"> Simulate 409 on next save</label>
+    <label><input type="checkbox" id="simError"> Simulate server unavailable</label>
+    <button class="btn" id="simLoad">Replay loading skeleton</button>
+  </div>
+
+  <div class="app" id="app">
+    <aside class="app-nav">
+      <div class="logo">✚ HCMS</div>
+      <div class="item">Dashboard</div><div class="item">Patients</div><div class="item">Cases</div><div class="item">Tasks</div>
+      <div class="item">Appointments</div><div class="item">Reports</div><div class="item">FHIR</div>
+      <div class="item on">FHIR Challenge <span class="tag">NEW</span></div>
+    </aside>
+    <div class="app-main">
+      <div class="app-top"><span class="crumb">FHIR Challenge / <b style="color:var(--text)">Patients</b> · source: Medblocks sandbox</span>
+        <span class="user"><span id="roleLbl" class="sm">Clinician</span><span class="avatar">DC</span></span></div>
+      <div class="split">
+        <div class="pane list-pane">
+          <div class="toolbar">
+            <div class="row">
+              <div class="search">🔎<input id="q" placeholder="Search by name…" autocomplete="off"><span class="kbd">/</span></div>
+              <button class="btn primary" id="newBtn" data-write>+ New patient <span class="kbd" style="color:#dbeafe;border-color:#93c5fd;background:transparent">n</span></button>
+            </div>
+            <div class="row">
+              <span class="chip" id="sortRisk">⇅ Sort by risk</span>
+              <span class="chip" id="hiOnly">High / Medium only</span>
+              <span class="hint" id="sortHint" style="display:none">sorting this page only</span>
+            </div>
+          </div>
+          <div id="listErr"></div>
+          <table class="plist"><thead><tr><th>Patient</th><th>Gender</th><th>DOB · Age</th><th>NEWS2</th></tr></thead><tbody id="rows"></tbody></table>
+          <div class="list-foot"><span id="count"></span><button class="btn" id="more">Load more</button></div>
+        </div>
+        <div class="pane" id="detail"><div class="placeholder">Select a patient to see the clinical summary.<br><span class="sm">Enter opens the highlighted row · ↑/↓ to move</span></div></div>
+      </div>
+    </div>
+    <div class="scrim" id="scrim"></div>
+    <div class="drawer" id="drawer" aria-hidden="true">
+      <header><h4 id="dTitle">New patient</h4><button class="btn" id="dClose">✕</button></header>
+      <form id="form" novalidate>
+        <div class="conflict" id="conflict"><b>Record changed by someone else.</b> Another user saved this patient after you opened it. <button type="button" class="btn" id="reload" style="margin-top:6px">Reload latest</button></div>
+        <div class="fld" id="f-given"><label>Given name(s) *</label><input name="given" placeholder="e.g. Amara Grace"><div class="msg"></div></div>
+        <div class="fld" id="f-family"><label>Family name *</label><input name="family" maxlength="120" placeholder="e.g. Okafor"><div class="msg"></div><div class="help">Max 100 characters</div></div>
+        <div class="fld" id="f-gender"><label>Gender *</label>
+          <select name="gender"><option value="">Select…</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="unknown">Unknown</option></select><div class="msg"></div>
+          <div class="help">FHIR AdministrativeGender: only these 4 codes</div></div>
+        <div class="fld" id="f-dob"><label>Date of birth *</label><input name="dob" type="date" min="1900-01-01"><div class="msg"></div><div class="help">Not in the future, not before 1900</div></div>
+        <div class="sm" id="verLbl"></div>
+      </form>
+      <footer><button class="btn" id="dCancel">Cancel</button><button class="btn primary" id="dSave">Save</button></footer>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <div class="net"><header><span>Network: HCMS API calls (indented: upstream Medblocks FHIR calls made by the API)</span><button class="btn" id="clr" style="padding:1px 8px;font-size:11px;background:#0f172a;color:#94a3b8;border-color:#334155">clear</button></header><div id="net"></div></div>
+</section>
+
+<!-- ================================================================ 3 -->
+<section id="list">
+  <h2>3. Patient list (Week 1)</h2>
+  <p class="lead">The left pane of the prototype. Each page holds 20 patients in the real app; the prototype uses 8 so you can see "Load more" in action.</p>
+  <table class="doc">
+    <tr><th>Element</th><th>Behaviour</th><th>Why</th></tr>
+    <tr><td>Search box</td><td>Waits 300 ms after you stop typing, then makes one call: <code>?name=</code></td><td>Avoids one call per keystroke, which judges check in the Network tab</td></tr>
+    <tr><td>Load more</td><td>Uses an opaque <code>nextPageToken</code>, the server's own "next" link, encoded</td><td>FHIR paging isn't page-number based; the server hands you the link to the next page</td></tr>
+    <tr><td>NEWS2 badge</td><td>Calculated by HCMS from the latest vitals (Phase 4)</td><td>Answers "who needs me first?" at a glance</td></tr>
+    <tr><td>Split view</td><td>Clicking a row opens its detail on the right, so the list stays put</td><td>Zero navigation; fewer clicks per patient</td></tr>
+    <tr><td>Keyboard</td><td><span class="kbd">/</span> search · <span class="kbd">n</span> new · <span class="kbd">↑</span><span class="kbd">↓</span> move · <span class="kbd">Enter</span> open</td><td>Fast for power users</td></tr>
+  </table>
+  <div class="analogy"><b>Analogy for paging tokens:</b> like a library that gives you a numbered ticket for "the next shelf" rather than letting you count shelves yourself. You hand the ticket back to get the next lot, and HCMS checks the ticket really belongs to this library before using it (the SSRF guard).</div>
+</section>
+
+<!-- ================================================================ 4 -->
+<section id="drawer">
+  <h2>4. Create / Edit drawer</h2>
+  <p class="lead">The same form handles create and edit. It slides in from the right so the list stays visible. Try saving empty, choose a future date, or tick "Simulate 409" and edit a patient.</p>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">Validation (identical on client and server)</h3>
+      <ul style="margin:0;padding-left:18px;font-size:14px">
+        <li>Given name required; family name required, max 100 characters</li>
+        <li>Gender: <code>male</code> · <code>female</code> · <code>other</code> · <code>unknown</code> only</li>
+        <li>Date of birth: valid, not after today, not before 1900-01-01</li>
+        <li>Server errors (400 ProblemDetails) show under the matching field</li>
+      </ul></div>
+    <div class="card"><h3 style="margin-top:0">Edit = read, change, write back</h3>
+      <p style="margin:0;font-size:14px">FHIR <code>PUT</code> replaces the <i>whole</i> record. HCMS first reads the latest version, changes only name, gender and DOB, then saves with <code>If-Match: W/"version"</code>. If someone else saved in between, the server returns 412, which HCMS turns into a <b>409</b> and the yellow "Record changed by someone else" banner.</p></div>
+  </div>
+  <div class="analogy"><b>Analogy:</b> <code>If-Match</code> is like a shared Google Doc telling you "this document changed since you opened it". You don't silently overwrite a colleague's edit; you reload first.</div>
+</section>
+
+<!-- ================================================================ 5 -->
+<section id="detail-doc">
+  <h2>5. Patient detail (Week 2)</h2>
+  <p class="lead">The right pane. Demographics, 5 vitals with sparklines, active conditions, active medications and the NEWS2 card all come from <b>one</b> HCMS call, which makes <b>one</b> FHIR <code>batch</code> upstream.</p>
+  <div class="card">
+  <svg viewBox="0 0 900 200" width="100%" role="img" aria-label="Single round trip sequence">
+    <g font-size="13" fill="var(--text)">
+      <text x="80" y="22" text-anchor="middle" font-weight="700">Angular</text>
+      <text x="450" y="22" text-anchor="middle" font-weight="700">HCMS API</text>
+      <text x="800" y="22" text-anchor="middle" font-weight="700">Medblocks</text>
+      <line x1="80" y1="30" x2="80" y2="190" stroke="var(--line)" stroke-dasharray="4 4"/>
+      <line x1="450" y1="30" x2="450" y2="190" stroke="var(--line)" stroke-dasharray="4 4"/>
+      <line x1="800" y1="30" x2="800" y2="190" stroke="var(--line)" stroke-dasharray="4 4"/>
+      <line x1="84" y1="55" x2="444" y2="55" stroke="var(--brand-2)" stroke-width="2"/><polygon points="444,50 452,55 444,60" fill="var(--brand-2)"/>
+      <text x="265" y="48" text-anchor="middle" fill="var(--muted)">GET /api/challenge/patients/{id}/summary</text>
+      <line x1="454" y1="90" x2="794" y2="90" stroke="var(--amber)" stroke-width="2"/><polygon points="794,85 802,90 794,95" fill="var(--amber)"/>
+      <text x="625" y="83" text-anchor="middle" fill="var(--muted)">POST {base}  Bundle type=batch (4 GETs inside)</text>
+      <line x1="796" y1="122" x2="456" y2="122" stroke="var(--amber)" stroke-width="2"/><polygon points="456,117 448,122 456,127" fill="var(--amber)"/>
+      <text x="625" y="115" text-anchor="middle" fill="var(--muted)">batch-response (Patient, Obs, Conditions, Meds)</text>
+      <rect x="380" y="132" width="140" height="22" rx="5" fill="var(--brand-soft)"/><text x="450" y="147" text-anchor="middle" font-size="11.5">extract vitals + NEWS2</text>
+      <line x1="446" y1="172" x2="86" y2="172" stroke="var(--brand-2)" stroke-width="2"/><polygon points="86,167 78,172 86,177" fill="var(--brand-2)"/>
+      <text x="265" y="165" text-anchor="middle" fill="var(--muted)">one JSON summary (cached 30 s)</text>
+    </g>
+  </svg>
+  </div>
+  <div class="analogy"><b>Analogy:</b> a <code>batch</code> is like handing the pharmacist one list with four items, instead of queueing four times. Same answers, one trip.</div>
+  <details><summary>Vital-sign codes HCMS looks for (LOINC)</summary>
+    <table class="doc" style="margin-top:8px"><tr><th>Tile</th><th>LOINC</th><th>Note</th></tr>
+      <tr><td>BP</td><td>85354-9 / 55284-4</td><td>systolic 8480-6, diastolic 8462-4 come from components</td></tr>
+      <tr><td>HR</td><td>8867-4</td><td>beats/min</td></tr><tr><td>RR</td><td>9279-1</td><td>breaths/min</td></tr>
+      <tr><td>Temp</td><td>8310-5</td><td>°F converted to °C</td></tr><tr><td>SpO₂</td><td>59408-5 / 2708-6</td><td>%</td></tr></table>
+  </details>
+</section>
+
+<!-- ================================================================ 6 -->
+<section id="risk">
+  <h2>6. NEWS2 risk board</h2>
+  <p class="lead">NEWS2 (National Early Warning Score 2, Royal College of Physicians) turns 5 vitals into points; the total maps to a band. HCMS scores the current page from <b>one</b> vitals batch. This is decision support, not diagnosis.</p>
+  <table class="doc">
+    <tr><th>Points</th><th>3</th><th>2</th><th>1</th><th>0</th><th>1</th><th>2</th><th>3</th></tr>
+    <tr><td>Resp. rate /min</td><td>≤8</td><td></td><td>9–11</td><td>12–20</td><td></td><td>21–24</td><td>≥25</td></tr>
+    <tr><td>SpO₂ % (scale 1)</td><td>≤91</td><td>92–93</td><td>94–95</td><td>≥96</td><td></td><td></td><td></td></tr>
+    <tr><td>Systolic BP</td><td>≤90</td><td>91–100</td><td>101–110</td><td>111–219</td><td></td><td></td><td>≥220</td></tr>
+    <tr><td>Heart rate</td><td>≤40</td><td></td><td>41–50</td><td>51–90</td><td>91–110</td><td>111–130</td><td>≥131</td></tr>
+    <tr><td>Temp °C</td><td>≤35.0</td><td></td><td>35.1–36.0</td><td>36.1–38.0</td><td>38.1–39.0</td><td>≥39.1</td><td></td></tr>
+  </table>
+  <p style="font-size:14px">Bands: <span class="risk r-Low">Low 0–4</span> · <span class="risk r-LowMedium">Low-medium: a single 3</span> · <span class="risk r-Medium">Medium 5–6</span> · <span class="risk r-High">High ≥7</span> · <span class="risk r-None">No vitals</span>. Consciousness and oxygen default to "Alert / room air", and the score is labelled <i>partial</i> when inputs are missing. Vitals older than 24 h get a ⏱ stale flag.</p>
+  <div class="analogy"><b>Analogy:</b> like an airport departures board coloured by urgency. It doesn't fly the plane, but it tells staff which gate to run to first.</div>
+</section>
+
+<!-- ================================================================ 7 -->
+<section id="states">
+  <h2>7. Loading, empty, error &amp; roles</h2>
+  <div class="states">
+    <div class="mini"><div class="cap">Loading: skeleton rows</div><div class="body"><table class="plist"><tbody>
+      <tr class="skel"><td><div style="width:120px"></div></td><td><div style="width:40px"></div></td><td><div style="width:60px"></div></td></tr>
+      <tr class="skel"><td><div style="width:90px"></div></td><td><div style="width:40px"></div></td><td><div style="width:60px"></div></td></tr>
+      <tr class="skel"><td><div style="width:110px"></div></td><td><div style="width:40px"></div></td><td><div style="width:60px"></div></td></tr></tbody></table></div></div>
+    <div class="mini"><div class="cap">Empty search</div><div class="body"><div class="empty" style="padding:16px">No patients match “zzz”.<br><span class="sm">Search matches the start of given or family names.</span></div></div></div>
+    <div class="mini"><div class="cap">Server unavailable</div><div class="body"><div class="err" style="margin:0">Couldn't reach the FHIR server. <button class="btn">Retry</button></div><p class="sm">HCMS already retried reads twice. Writes are never retried automatically, to avoid duplicate patients.</p></div></div>
+    <div class="mini"><div class="cap">Detail: no vitals</div><div class="body"><div class="vt" style="text-align:center;color:var(--muted)">No vitals recorded<br><span class="risk r-None">NEWS2 not available</span></div></div></div>
+    <div class="mini"><div class="cap">409 conflict on save</div><div class="body"><div class="conflict on"><b>Record changed by someone else.</b> <button class="btn">Reload latest</button></div></div></div>
+    <div class="mini"><div class="cap">ReadOnly role</div><div class="body">“+ New patient” and “Edit” are <b>hidden</b> (HasRoleDirective) <i>and</i> blocked by the API policy. Reads still work.</div></div>
+  </div>
+</section>
+
+<!-- ================================================================ 8 -->
+<section id="calls">
+  <h2>8. What each click calls</h2>
+  <table class="doc">
+    <tr><th>User action</th><th>Angular → HCMS API</th><th>HCMS API → Medblocks</th><th>Result</th></tr>
+    <tr><td>Open the page</td><td><code>GET /api/challenge/patients/risk?count=20</code></td><td><code>GET Patient?_count=20…</code> + <code>POST</code> vitals batch</td><td>≤2 round trips</td></tr>
+    <tr><td>Type “kh”</td><td><code>GET …/patients/risk?name=kh</code></td><td><code>GET Patient?name=kh</code> + vitals batch</td><td>one call per pause</td></tr>
+    <tr><td>Load more</td><td><code>GET …/patients/risk?pageToken=…</code></td><td><code>GET &lt;next link&gt;</code> (host-checked) + batch</td><td>no offset math</td></tr>
+    <tr><td>Click a row</td><td><code>GET …/patients/{id}/summary</code></td><td><code>POST {base}</code> batch ×1</td><td>one round trip</td></tr>
+    <tr><td>Create</td><td><code>POST …/patients</code></td><td><code>POST Patient</code></td><td><b>201</b> + Location</td></tr>
+    <tr><td>Edit</td><td><code>PUT …/patients/{id}</code> + If-Match</td><td><code>GET Patient/{id}</code> then <code>PUT</code> + If-Match</td><td>200, or 409 on conflict</td></tr>
+  </table>
+  <p class="sm">The bearer token is only ever added by the HCMS API: user-secrets in dev, App Service Application Settings in prod. The browser never sees it.</p>
+</section>
+
+<!-- ================================================================ 9 -->
+<section id="notdone">
+  <h2>9. Not in this prototype</h2>
+  <ul style="font-size:14px">
+    <li><b>“Open HCMS case”</b> and <b>“Copy handoff”</b> buttons (Phase 6, optional). They'd sit next to Edit in the detail header.</li>
+    <li>The real look comes from Angular Material components. This is a hand-built approximation of the HCMS shell.</li>
+    <li>All names and readings are invented mock data. No real patient data.</li>
+  </ul>
+</section>
+</main>
+</div>
+
+<script>
+/* =====================================================================
+   Mock data: invented patients, no real people.
+   ===================================================================== */
+const TODAY = new Date();
+const ISO_TODAY = TODAY.toISOString().slice(0,10);
+const DAY_MS = 86400000;
+
+// [id, given, family, gender, dob, vitals|null, hoursSinceVitals, conditions, meds]
+const SEED = [
+ ['p01','Amara Grace','Okafor','female','1948-03-02',{rr:26,spo2:91,sbp:96,dbp:60,hr:118,temp:38.6},2,[['Community-acquired pneumonia','2026-11-24'],['COPD','2019-05-10']],[['Amoxicillin 500 mg','3× daily · oral'],['Salbutamol inhaler','as needed']]],
+ ['p02','Daniel','Reyes','male','1971-07-19',{rr:22,spo2:94,sbp:108,dbp:70,hr:96,temp:37.9},3,[['Type 2 diabetes','2014-02-01']],[['Metformin 1 g','2× daily']]],
+ ['p03','Priya','Nair','female','1990-11-05',{rr:16,spo2:98,sbp:124,dbp:78,hr:72,temp:36.8},5,[['Asthma','2008-09-12']],[['Budesonide inhaler','2× daily']]],
+ ['p04','Tomasz','Kowalski','male','1955-01-23',{rr:18,spo2:97,sbp:88,dbp:54,hr:84,temp:36.5},1,[['Heart failure','2021-03-30'],['Atrial fibrillation','2021-03-30']],[['Furosemide 40 mg','daily'],['Apixaban 5 mg','2× daily']]],
+ ['p05','Grace','Whitfield','female','1939-09-14',{rr:24,spo2:92,sbp:102,dbp:62,hr:112,temp:39.3},1,[['Urinary tract infection','2026-11-26'],['Dementia','2022-01-15']],[['Nitrofurantoin 100 mg','2× daily']]],
+ ['p06','Samuel','Mensah','male','1984-04-30',{rr:14,spo2:96,sbp:132,dbp:84,hr:64,temp:36.9},6,[['Hypertension','2020-06-01']],[['Amlodipine 5 mg','daily']]],
+ ['p07','Lucia','Ferreira','female','1966-12-08',{rr:20,spo2:95,sbp:118,dbp:76,hr:102,temp:38.2},4,[['Cellulitis, left leg','2026-11-25']],[['Flucloxacillin 500 mg','4× daily']]],
+ ['p08','Hiro','Tanaka','male','2001-06-17',{rr:12,spo2:99,sbp:120,dbp:74,hr:58,temp:36.6},8,[],[]],
+ ['p09','Fatima','Al-Sayed','female','1977-02-11',{rr:21,spo2:93,sbp:112,dbp:72,hr:92,temp:38.4},2,[['Influenza A','2026-11-26']],[['Oseltamivir 75 mg','2× daily']]],
+ ['p10','Oliver','Brandt','male','1962-08-25',null,0,[['Chronic kidney disease stage 3','2018-11-02']],[['Ramipril 5 mg','daily']]],
+ ['p11','Mei','Lin','female','1995-05-03',{rr:16,spo2:97,sbp:126,dbp:80,hr:76,temp:37.1},74,[],[['Levothyroxine 50 mcg','daily']]],
+ ['p12','Noah','Patel','male','1950-10-29',{rr:10,spo2:96,sbp:140,dbp:88,hr:48,temp:35.8},3,[['Hypothyroidism','2010-04-20']],[['Levothyroxine 100 mcg','daily']]],
+];
+
+// Builds a gently varying history ending at the latest value, for sparklines.
+function makeSeries(latest, spread, seed){
+  const out=[]; let value=latest;
+  for(let i=0;i<8;i++){ out.unshift(+value.toFixed(1)); value = latest + Math.sin((i+1)*1.7+seed)*spread*(1-i/10); }
+  out[out.length-1]=latest; return out;
+}
+
+let patients = SEED.map(([id,given,family,gender,dob,v,hrs,cond,meds],idx)=>({
+  id,version:'1',given,family,gender,dob,vitals:v, vitalsAt: v? new Date(TODAY - hrs*3600000):null,
+  conditions:cond, meds,
+  series: v? {rr:makeSeries(v.rr,2,idx),spo2:makeSeries(v.spo2,1.5,idx),sbp:makeSeries(v.sbp,8,idx),hr:makeSeries(v.hr,7,idx),temp:makeSeries(v.temp,.4,idx)}:null
+}));
+
+/* =====================================================================
+   NEWS2 calculator (mirrors the planned Domain News2Calculator).
+   Input: latest vitals; returns total, band, per-parameter points.
+   ===================================================================== */
+function scoreRR(v){ return v<=8?3: v<=11?1: v<=20?0: v<=24?2:3; }
+function scoreSpO2(v){ return v<=91?3: v<=93?2: v<=95?1:0; }
+function scoreSBP(v){ return v<=90?3: v<=100?2: v<=110?1: v<=219?0:3; }
+function scoreHR(v){ return v<=40?3: v<=50?1: v<=90?0: v<=110?1: v<=130?2:3; }
+function scoreTemp(v){ return v<=35?3: v<=36?1: v<=38?0: v<=39?1:2; }
+function news2(p){
+  if(!p.vitals) return {band:'None',total:null};
+  const v=p.vitals;
+  const per={rr:scoreRR(v.rr),spo2:scoreSpO2(v.spo2),sbp:scoreSBP(v.sbp),hr:scoreHR(v.hr),temp:scoreTemp(v.temp)};
+  const total=Object.values(per).reduce((a,b)=>a+b,0);
+  const anyThree=Object.values(per).some(x=>x===3);
+  const band= total>=7?'High': total>=5?'Medium': anyThree?'LowMedium':'Low';
+  return {band,total,per,partial:true}; // partial: consciousness/O2 not captured in seed data
+}
+const BAND_LABEL={Low:'Low',LowMedium:'Low-med',Medium:'Medium',High:'High',None:'No vitals'};
+const BAND_RANK={High:4,Medium:3,LowMedium:2,Low:1,None:0};
+
+/* =====================================================================
+   Helpers
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function ageOf(dob){ const d=new Date(dob); let a=TODAY.getFullYear()-d.getFullYear(); const m=TODAY.getMonth()-d.getMonth(); if(m<0||(m===0&&TODAY.getDate()<d.getDate()))a--; return a; }
+function fmtDate(iso){ return new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+function ago(dt){ const h=Math.round((TODAY-dt)/3600000); return h<1?'just now': h<24? h+' h ago': Math.round(h/24)+' d ago'; }
+const isStale=p=>p.vitalsAt && (TODAY-p.vitalsAt)>DAY_MS;
+const canWrite=()=>$('#role').value!=='ReadOnly';
+
+/* ----- network log: shows the HCMS call and the upstream FHIR calls it makes ----- */
+function log(method,url,status,upstream=[]){
+  const net=$('#net'); const cls=s=>s>=400?'s4':s===201?'s1':'s2';
+  net.insertAdjacentHTML('beforeend',`<div class="l"><span class="m">${method}</span><span class="${cls(status)}">${status}</span><span>${esc(url)}</span><span>${(40+Math.random()*80|0)} ms</span></div>`);
+  upstream.forEach(([m,u,s])=>net.insertAdjacentHTML('beforeend',`<div class="l up"><span>↳ ${m}</span><span class="${cls(s)}">${s}</span><span>${esc(u)}</span><span></span></div>`));
+  net.scrollTop=net.scrollHeight;
+}
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2200); }
+
+/* =====================================================================
+   List state & rendering
+   ===================================================================== */
+const PAGE=8;
+const state={query:'',pages:1,sortRisk:false,hiOnly:false,selected:null,cursor:-1,loading:false};
+
+// Patients matching the search: FHIR "name" matches the start of any given or family name.
+function matching(){
+  const q=state.query.trim().toLowerCase();
+  const list=patients.filter(p=>!q || [...p.given.split(' '),p.family].some(n=>n.toLowerCase().startsWith(q)));
+  return list.sort((a,b)=>a.family.localeCompare(b.family));
+}
+function visibleRows(){
+  let rows=matching().slice(0,state.pages*PAGE);
+  if(state.hiOnly) rows=rows.filter(p=>['High','Medium'].includes(news2(p).band));
+  if(state.sortRisk) rows=[...rows].sort((a,b)=>BAND_RANK[news2(b).band]-BAND_RANK[news2(a).band] || (news2(b).total??-1)-(news2(a).total??-1));
+  return rows;
+}
+function renderList(){
+  const tb=$('#rows'); $('#listErr').innerHTML='';
+  if(state.loading){ tb.innerHTML=Array.from({length:6},()=>`<tr class="skel"><td><div style="width:${90+Math.random()*60|0}px"></div></td><td><div style="width:44px"></div></td><td><div style="width:80px"></div></td><td><div style="width:50px"></div></td></tr>`).join(''); $('#count').textContent='Loading…'; return; }
+  if($('#simError').checked){ tb.innerHTML=''; $('#listErr').innerHTML=`<div class="err">Couldn't reach the FHIR server (503). <button class="btn" onclick="document.querySelector('#simError').checked=false;load()">Retry</button></div>`; $('#count').textContent=''; return; }
+  const rows=visibleRows(), total=matching().length;
+  if(!rows.length){ tb.innerHTML=`<tr><td colspan="4"><div class="empty">No patients match “${esc(state.query)}”.<br><span class="sm">Search matches the start of given or family names.</span></div></td></tr>`; }
+  else tb.innerHTML=rows.map((p,i)=>{ const r=news2(p);
+    return `<tr class="p ${p.id===state.selected?'sel':''}" data-id="${p.id}" data-i="${i}">
+      <td><div class="name">${esc(p.family)}, ${esc(p.given)}</div><div class="sm">id ${p.id}</div></td>
+      <td style="text-transform:capitalize">${p.gender}</td>
+      <td>${fmtDate(p.dob)}<div class="sm">${ageOf(p.dob)} y</div></td>
+      <td><span class="risk r-${r.band}">${r.total??'–'} · ${BAND_LABEL[r.band]}</span>${isStale(p)?'<span class="stale" title="Vitals older than 24 h">⏱</span>':''}</td></tr>`; }).join('');
+  const shown=Math.min(state.pages*PAGE,total);
+  $('#count').textContent=`Showing ${shown} of ${total}`;
+  $('#more').disabled= shown>=total;
+  $('#sortHint').style.display=state.sortRisk?'inline':'none';
+  document.querySelectorAll('[data-write]').forEach(b=>b.style.display=canWrite()?'':'none');
+}
+// Simulates a fetch: brief skeleton then render, and logs the calls.
+function load(kind='list'){
+  state.loading=true; renderList();
+  setTimeout(()=>{ state.loading=false; renderList();
+    const qs = state.query? `name=${encodeURIComponent(state.query)}&`:'';
+    if($('#simError').checked){ log('GET',`/api/challenge/patients/risk?${qs}count=20`,503,[['GET',`Patient?${qs}_count=20 (retried ×2)`,503]]); return; }
+    if(kind==='more') log('GET','/api/challenge/patients/risk?pageToken=eyJ1cmwiOi…',200,[['GET','<Bundle next link> (host ✓)',200],['POST','{base}  batch: latest vitals × page',200]]);
+    else log('GET',`/api/challenge/patients/risk?${qs}count=20`,200,[['GET',`Patient?${qs}_count=20&_sort=family&_elements=name,gender,birthDate`,200],['POST','{base}  batch: latest vitals × page',200]]);
+  },450);
+}
+
+/* =====================================================================
+   Detail pane
+   ===================================================================== */
+function spark(values,cls){
+  const min=Math.min(...values),max=Math.max(...values),span=(max-min)||1;
+  const pts=values.map((v,i)=>`${(i/(values.length-1)*100).toFixed(1)},${(22-(v-min)/span*18).toFixed(1)}`).join(' ');
+  const color= cls==='crit'?'var(--bad)': cls==='abn'?'var(--warn)':'var(--brand-2)';
+  return `<svg viewBox="0 0 100 24" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function tile(label,val,unit,pts,series){
+  const cls= pts>=3?'crit': pts>=1?'abn':'';
+  return `<div class="vt ${cls}"><span class="pts">${pts} pt</span><div class="lbl">${label}</div><div class="val">${val} <small>${unit}</small></div>${spark(series,cls)}</div>`;
+}
+function renderDetail(){
+  const p=patients.find(x=>x.id===state.selected); const el=$('#detail');
+  if(!p){ el.innerHTML='<div class="placeholder">Select a patient to see the clinical summary.</div>'; return; }
+  const r=news2(p), v=p.vitals;
+  const vit = v? `<div class="vitals">
+      ${tile('BP',`${v.sbp}/${v.dbp}`,'mmHg',r.per.sbp,p.series.sbp)}
+      ${tile('HR',v.hr,'/min',r.per.hr,p.series.hr)}
+      ${tile('RR',v.rr,'/min',r.per.rr,p.series.rr)}
+      ${tile('Temp',v.temp.toFixed(1),'°C',r.per.temp,p.series.temp)}
+      ${tile('SpO₂',v.spo2,'%',r.per.spo2,p.series.spo2)}</div>`
+    : `<div class="vt" style="text-align:center;color:var(--muted);margin-bottom:12px;padding:16px">No vitals recorded for this patient.</div>`;
+  const list=(items,empty,fmt)=> items.length? `<ul>${items.map(fmt).join('')}</ul>`:`<div class="sm">${empty}</div>`;
+  const newsCard = v? `<div class="box"><h4>NEWS2 early-warning score</h4><div class="news">
+      <div class="score r-${r.band}"><b>${r.total}</b>${BAND_LABEL[r.band]}</div>
+      <div><div class="bars">${[['RR',r.per.rr],['SpO₂',r.per.spo2],['Sys BP',r.per.sbp],['HR',r.per.hr],['Temp',r.per.temp]].map(([k,s])=>`<div class="${s>=3?'r-High':s>=1?'r-Medium':''}"><b>${s}</b>${k}</div>`).join('')}</div>
+      <div class="foot">Partial score: consciousness and supplemental O₂ not recorded (assumed Alert / room air). Based on vitals from ${ago(p.vitalsAt)}${isStale(p)?' <b style="color:var(--amber)">· ⏱ stale (&gt;24 h)</b>':''}. Decision support per RCP NEWS2, not a diagnosis.</div></div></div></div>`
+    : `<div class="box"><h4>NEWS2</h4><span class="risk r-None">Not available: no vitals</span></div>`;
+  el.innerHTML=`<div class="detail">
+    <div class="dhead"><div><h3>${esc(p.given)} ${esc(p.family)}</h3>
+      <div class="sm" style="text-transform:capitalize">${p.gender} · ${ageOf(p.dob)} y · DOB ${fmtDate(p.dob)} · FHIR id ${p.id} · v${p.version}</div>
+      <div class="sm">${v?'Last vitals '+ago(p.vitalsAt):'No vitals on record'}</div></div>
+      <div class="row"><button class="btn" data-write id="editBtn">✎ Edit</button></div></div>
+    ${vit}
+    <div class="cols">
+      <div class="box"><h4>Active conditions</h4>${list(p.conditions,'No active conditions',([n,d])=>`<li><span>${esc(n)}</span><span class="sm">since ${fmtDate(d)}</span></li>`)}</div>
+      <div class="box"><h4>Active medications</h4>${list(p.meds,'No active medications',([n,d])=>`<li><span>${esc(n)}</span><span class="sm">${esc(d)}</span></li>`)}</div>
+    </div>
+    ${newsCard}</div>`;
+  const eb=$('#editBtn'); if(eb){ eb.style.display=canWrite()?'':'none'; eb.onclick=()=>openDrawer(p); }
+}
+function select(id){
+  state.selected=id; renderList(); renderDetail();
+  log('GET',`/api/challenge/patients/${id}/summary`,200,[['POST',`{base}  batch: Patient/${id} · Observation(vital-signs) · Condition(active) · MedicationRequest(active)`,200]]);
+}
+
+/* =====================================================================
+   Drawer: create / edit with validation that mirrors the server rules
+   ===================================================================== */
+let editing=null;
+function openDrawer(p){
+  if(!canWrite()) return;
+  editing=p||null; const f=$('#form');
+  $('#dTitle').textContent=p?'Edit patient':'New patient';
+  f.given.value=p?.given||''; f.family.value=p?.family||''; f.gender.value=p?.gender||''; f.dob.value=p?.dob||'';
+  f.dob.max=ISO_TODAY;
+  $('#verLbl').textContent=p?`Editing version ${p.version}: saved with If-Match: W/"${p.version}"`:'';
+  $('#conflict').classList.remove('on'); ['given','family','gender','dob'].forEach(k=>setErr(k,''));
+  $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); setTimeout(()=>f.given.focus(),200);
+  if(p) log('GET',`/api/challenge/patients/${p.id}`,200,[['GET',`Patient/${p.id}  → ETag W/"${p.version}"`,200]]);
+}
+function closeDrawer(){ $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); editing=null; }
+function setErr(k,msg){ const box=$('#f-'+k); box.classList.toggle('bad',!!msg); box.querySelector('.msg').textContent=msg; }
+// Returns {field: message} for every rule that fails.
+function validate(d){
+  const e={};
+  if(!d.given.trim()) e.given='At least one given name is required.';
+  if(!d.family.trim()) e.family='Family name is required.'; else if(d.family.trim().length>100) e.family='Max 100 characters.';
+  if(!['male','female','other','unknown'].includes(d.gender)) e.gender='Choose male, female, other or unknown.';
+  if(!d.dob) e.dob='Date of birth is required.';
+  else if(d.dob>ISO_TODAY) e.dob='Date of birth cannot be in the future.';
+  else if(d.dob<'1900-01-01') e.dob='Date of birth cannot be before 1900.';
+  return e;
+}
+function save(){
+  const f=$('#form'); const d={given:f.given.value,family:f.family.value,gender:f.gender.value,dob:f.dob.value};
+  const errs=validate(d); ['given','family','gender','dob'].forEach(k=>setErr(k,errs[k]||''));
+  if(Object.keys(errs).length) return;
+  if(editing && $('#simConflict').checked){
+    $('#simConflict').checked=false; $('#conflict').classList.add('on');
+    log('PUT',`/api/challenge/patients/${editing.id}  If-Match: W/"${editing.version}"`,409,[['GET',`Patient/${editing.id}`,200],['PUT',`Patient/${editing.id}  If-Match: W/"${editing.version}"`,412]]);
+    editing.version=String(+editing.version+1); // someone else saved
+    return;
+  }
+  if(editing){
+    Object.assign(editing,{given:d.given.trim(),family:d.family.trim(),gender:d.gender,dob:d.dob,version:String(+editing.version+1)});
+    log('PUT',`/api/challenge/patients/${editing.id}`,200,[['GET',`Patient/${editing.id}  (read-modify-write)`,200],['PUT',`Patient/${editing.id}  If-Match: W/"${+editing.version-1}"`,200]]);
+    const id=editing.id; closeDrawer(); state.selected=id; renderList(); renderDetail(); toast('Patient updated on the FHIR server');
+  } else {
+    const id='p'+String(patients.length+1).padStart(2,'0');
+    patients.push({id,version:'1',given:d.given.trim(),family:d.family.trim(),gender:d.gender,dob:d.dob,vitals:null,vitalsAt:null,conditions:[],meds:[],series:null});
+    log('POST','/api/challenge/patients',201,[['POST','Patient  → Location: Patient/'+id+'/_history/1',201]]);
+    closeDrawer(); state.selected=id; renderList(); renderDetail(); toast('Patient created (201)');
+  }
+}
+
+/* =====================================================================
+   Wiring: events, debounce, keyboard shortcuts
+   ===================================================================== */
+let debounce;
+$('#q').addEventListener('input',e=>{ clearTimeout(debounce); debounce=setTimeout(()=>{ state.query=e.target.value; state.pages=1; load(); },300); });
+$('#rows').addEventListener('click',e=>{ const tr=e.target.closest('tr.p'); if(tr){ state.cursor=+tr.dataset.i; select(tr.dataset.id); } });
+$('#more').onclick=()=>{ state.pages++; load('more'); };
+$('#sortRisk').onclick=e=>{ state.sortRisk=!state.sortRisk; e.target.classList.toggle('on',state.sortRisk); renderList(); };
+$('#hiOnly').onclick=e=>{ state.hiOnly=!state.hiOnly; e.target.classList.toggle('on',state.hiOnly); renderList(); };
+$('#newBtn').onclick=()=>openDrawer(null);
+$('#dClose').onclick=$('#dCancel').onclick=$('#scrim').onclick=closeDrawer;
+$('#dSave').onclick=save;
+$('#form').addEventListener('submit',e=>{e.preventDefault();save();});
+$('#reload').onclick=()=>{ const p=editing; log('GET',`/api/challenge/patients/${p.id}`,200,[['GET',`Patient/${p.id}  → ETag W/"${p.version}"`,200]]); openDrawer(p); toast('Loaded latest version '+p.version); };
+$('#role').onchange=e=>{ $('#roleLbl').textContent=e.target.value; if(!canWrite()) closeDrawer(); renderList(); renderDetail(); };
+$('#simLoad').onclick=()=>load();
+$('#simError').onchange=()=>load();
+$('#clr').onclick=()=>$('#net').innerHTML='';
+
+// Keyboard shortcuts apply only while the mock app is in view.
+document.addEventListener('keydown',e=>{
+  const inField=['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName);
+  const appRect=$('#app').getBoundingClientRect(); if(appRect.bottom<0||appRect.top>innerHeight) return;
+  if(e.key==='Escape'){ closeDrawer(); return; }
+  if(inField) return;
+  if(e.key==='/'){ e.preventDefault(); $('#q').focus(); }
+  else if(e.key==='n'){ e.preventDefault(); openDrawer(null); }
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ const rows=visibleRows(); if(!rows.length) return; e.preventDefault();
+    state.cursor=Math.max(0,Math.min(rows.length-1,state.cursor+(e.key==='ArrowDown'?1:-1)));
+    document.querySelectorAll('#rows tr.p').forEach((tr,i)=>tr.style.outline=i===state.cursor?'2px solid var(--brand-2)':''); }
+  else if(e.key==='Enter'){ const rows=visibleRows(); if(rows[state.cursor]) select(rows[state.cursor].id); }
+});
+
+/* ----- theme toggle & TOC active-section highlighting ----- */
+$('#themeBtn').onclick=()=>{ const r=document.documentElement; const dark = r.dataset.theme? r.dataset.theme==='dark' : matchMedia('(prefers-color-scheme:dark)').matches; r.dataset.theme=dark?'light':'dark'; };
+const links=[...document.querySelectorAll('.toc a')];
+const io=new IntersectionObserver(entries=>{ entries.forEach(en=>{ if(en.isIntersecting){ const id=en.target.id; links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+id)); } }); },{rootMargin:'-30% 0px -60% 0px'});
+['overview','live','list','drawer','detail-doc','risk','states','calls','notdone'].forEach(id=>{ const s=document.getElementById(id); if(s) io.observe(s); });
+
+load();
+</script>
+</body>
+</html>

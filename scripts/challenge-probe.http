@@ -1,0 +1,43 @@
+### FHIR Challenge — manual probe (VS Code "REST Client" extension)
+### The token is read from an environment variable; never paste it into this file.
+###   PowerShell:  $env:CHALLENGE_FHIR_TOKEN = "<token>"   (then restart VS Code from that shell)
+### For a scripted summary run instead: powershell -File scripts/challenge-probe.ps1
+
+@base = https://challenge.fhir.medblocks.com/fhir/bQcNSs3BROTOK6HbQl81cMN1ox59GSlA
+@token = {{$processEnv CHALLENGE_FHIR_TOKEN}}
+
+### Capability statement (no auth needed)
+GET {{base}}/metadata
+Accept: application/fhir+json
+
+### Patient list, page 1
+GET {{base}}/Patient?_count=20&_sort=family&_elements=name,gender,birthDate&_total=accurate
+Authorization: Bearer {{token}}
+Accept: application/fhir+json
+
+### Name search
+GET {{base}}/Patient?name=smi&_count=20
+Authorization: Bearer {{token}}
+Accept: application/fhir+json
+
+### Read one (replace the id) — check the ETag response header
+GET {{base}}/Patient/REPLACE_ID
+Authorization: Bearer {{token}}
+Accept: application/fhir+json
+
+### Patient summary as one batch (replace the id)
+POST {{base}}
+Authorization: Bearer {{token}}
+Accept: application/fhir+json
+Content-Type: application/fhir+json
+
+{
+  "resourceType": "Bundle",
+  "type": "batch",
+  "entry": [
+    { "request": { "method": "GET", "url": "Patient/REPLACE_ID" } },
+    { "request": { "method": "GET", "url": "Observation?patient=REPLACE_ID&category=vital-signs&_sort=-date&_count=100" } },
+    { "request": { "method": "GET", "url": "Condition?patient=REPLACE_ID&clinical-status=active" } },
+    { "request": { "method": "GET", "url": "MedicationRequest?patient=REPLACE_ID&status=active" } }
+  ]
+}
