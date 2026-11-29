@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using HCM.Application.Users.DataHandlers;
 using HCM.Application.Users.DTOs;
 using Microsoft.AspNetCore.Authorization;
@@ -5,11 +6,15 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HCM.API.Controllers;
 
+// Admin user management. Errors (validation 400, not found 404) are turned into
+// ProblemDetails by ExceptionHandlerMiddleware, so actions don't catch exceptions.
 [ApiController]
 [Route("api/users")]
 [Authorize(Roles = "Admin")]
 public class UsersController : ControllerBase
 {
+    private const int AssignableListSize = 200;
+
     private readonly IUserDataHandler _handler;
 
     public UsersController(IUserDataHandler handler)
@@ -17,121 +22,71 @@ public class UsersController : ControllerBase
         _handler = handler;
     }
 
-    // Lightweight list for dropdowns — accessible to all authenticated users
+    // Lightweight list of active users for dropdowns — accessible to all authenticated users
     [HttpGet("assignable")]
     [Authorize]
     public async Task<IActionResult> GetAssignableUsers(CancellationToken ct)
     {
-        var result = await _handler.GetUsersAsync(1, 200, null, ct);
+        var result = await _handler.GetUsersAsync(
+            new UserListQuery { PageSize = AssignableListSize, Status = UserDataHandler.StatusActive }, ct);
         var items = result.Items
-            .Where(u => u.IsActive)
             .Select(u => new { u.Id, u.FullName, u.Email, u.Roles })
             .ToList();
         return Ok(items);
     }
 
+    // Paged user list with optional search, role and status ("active", "locked", "inactive") filters
     [HttpGet]
     public async Task<IActionResult> GetUsers(
         [FromQuery] string? search,
+        [FromQuery] string? role,
+        [FromQuery] string? status,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken ct = default)
     {
-        var result = await _handler.GetUsersAsync(page, pageSize, search, ct);
-        return Ok(result);
+        var query = new UserListQuery { Search = search, Role = role, Status = status, Page = page, PageSize = pageSize };
+        return Ok(await _handler.GetUsersAsync(query, ct));
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> GetUser(Guid id, CancellationToken ct)
-    {
-        try
-        {
-            var result = await _handler.GetUserByIdAsync(id, ct);
-            return Ok(result);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
-    }
+    public async Task<IActionResult> GetUser(Guid id, CancellationToken ct) =>
+        Ok(await _handler.GetUserByIdAsync(id, ct));
 
     [HttpPost]
     public async Task<IActionResult> CreateUser([FromBody] CreateUserDto dto, CancellationToken ct)
     {
-        try
-        {
-            var result = await _handler.CreateUserAsync(dto, ct);
-            return CreatedAtAction(nameof(GetUser), new { id = result.Id }, result);
-        }
-        catch (FluentValidation.ValidationException ex)
-        {
-            return BadRequest(new { errors = ex.Errors.Select(e => e.ErrorMessage) });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        var result = await _handler.CreateUserAsync(dto, ct);
+        return CreatedAtAction(nameof(GetUser), new { id = result.Id }, result);
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<IActionResult> UpdateUser(Guid id, [FromBody] UpdateUserDto dto, CancellationToken ct)
-    {
-        try
-        {
-            var result = await _handler.UpdateUserAsync(id, dto, ct);
-            return Ok(result);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
-        catch (FluentValidation.ValidationException ex)
-        {
-            return BadRequest(new { errors = ex.Errors.Select(e => e.ErrorMessage) });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
-    }
+    public async Task<IActionResult> UpdateUser(Guid id, [FromBody] UpdateUserDto dto, CancellationToken ct) =>
+        Ok(await _handler.UpdateUserAsync(id, dto, ct));
 
     [HttpPost("{id:guid}/roles")]
-    public async Task<IActionResult> AssignRoles(Guid id, [FromBody] AssignRolesDto dto, CancellationToken ct)
-    {
-        try
-        {
-            var result = await _handler.AssignRolesAsync(id, dto.Roles, ct);
-            return Ok(result);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
-        catch (FluentValidation.ValidationException ex)
-        {
-            return BadRequest(new { errors = ex.Errors.Select(e => e.ErrorMessage) });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
-    }
+    public async Task<IActionResult> AssignRoles(Guid id, [FromBody] AssignRolesDto dto, CancellationToken ct) =>
+        Ok(await _handler.AssignRolesAsync(id, dto.Roles, GetCurrentUserId(), ct));
 
     [HttpPut("{id:guid}/status")]
-    public async Task<IActionResult> SetActiveStatus(Guid id, [FromBody] SetActiveStatusDto dto, CancellationToken ct)
+    public async Task<IActionResult> SetActiveStatus(Guid id, [FromBody] SetActiveStatusDto dto, CancellationToken ct) =>
+        Ok(await _handler.SetActiveStatusAsync(id, dto.IsActive, GetCurrentUserId(), ct));
+
+    [HttpPost("{id:guid}/unlock")]
+    public async Task<IActionResult> Unlock(Guid id, CancellationToken ct) =>
+        Ok(await _handler.UnlockAsync(id, ct));
+
+    // Sets a temporary password. Returns 204; the password is never echoed back.
+    [HttpPost("{id:guid}/reset-password")]
+    public async Task<IActionResult> ResetPassword(Guid id, [FromBody] ResetPasswordDto dto, CancellationToken ct)
     {
-        try
-        {
-            var result = await _handler.SetActiveStatusAsync(id, dto.IsActive, ct);
-            return Ok(result);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        await _handler.ResetPasswordAsync(id, dto.NewPassword, ct);
+        return NoContent();
     }
+
+    // Reads the signed-in user's ID from the JWT; throws 401 if missing
+    private Guid GetCurrentUserId() =>
+        Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id)
+            ? id
+            : throw new UnauthorizedAccessException("User ID claim missing.");
 }

@@ -89,19 +89,19 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
             {
                 var changed = entry.Properties.Where(p => p.IsModified).ToList();
                 oldValues = JsonSerializer.Serialize(
-                    changed.ToDictionary(p => p.Metadata.Name, p => p.OriginalValue?.ToString()));
+                    changed.ToDictionary(p => p.Metadata.Name, p => AuditValue(p.Metadata.Name, p.OriginalValue)));
                 newValues = JsonSerializer.Serialize(
-                    changed.ToDictionary(p => p.Metadata.Name, p => p.CurrentValue?.ToString()));
+                    changed.ToDictionary(p => p.Metadata.Name, p => AuditValue(p.Metadata.Name, p.CurrentValue)));
             }
             else if (entry.State == EntityState.Added)
             {
                 newValues = JsonSerializer.Serialize(
-                    entry.Properties.ToDictionary(p => p.Metadata.Name, p => p.CurrentValue?.ToString()));
+                    entry.Properties.ToDictionary(p => p.Metadata.Name, p => AuditValue(p.Metadata.Name, p.CurrentValue)));
             }
             else if (entry.State == EntityState.Deleted)
             {
                 oldValues = JsonSerializer.Serialize(
-                    entry.Properties.ToDictionary(p => p.Metadata.Name, p => p.OriginalValue?.ToString()));
+                    entry.Properties.ToDictionary(p => p.Metadata.Name, p => AuditValue(p.Metadata.Name, p.OriginalValue)));
             }
 
             entries.Add(new AuditLog
@@ -124,4 +124,12 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
 
         return entries;
     }
+
+    // Properties whose values must never be written to the audit log (hashes, secrets)
+    private static readonly HashSet<string> RedactedAuditProperties = new() { nameof(User.PasswordHash) };
+
+    // Returns the value to store in the audit log for a property; secrets become "[redacted]"
+    // Inputs: property name and its raw value. Returns: the string to persist, or null
+    private static string? AuditValue(string propertyName, object? value) =>
+        RedactedAuditProperties.Contains(propertyName) ? "[redacted]" : value?.ToString();
 }

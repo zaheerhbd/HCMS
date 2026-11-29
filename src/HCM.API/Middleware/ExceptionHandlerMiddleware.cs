@@ -47,7 +47,10 @@ public class ExceptionHandlerMiddleware(RequestDelegate next, ILogger<ExceptionH
             ValidationException validationEx => (
                 HttpStatusCode.BadRequest,
                 "Validation Failed",
-                string.Join("; ", validationEx.Errors.Select(e => e.ErrorMessage))
+                // Exceptions built from a plain message have no Errors list, so fall back to Message
+                validationEx.Errors.Any()
+                    ? string.Join("; ", validationEx.Errors.Select(e => e.ErrorMessage))
+                    : validationEx.Message
             ),
 
             // Authentication/authorization failures → 401 Unauthorized
