@@ -1,0 +1,94 @@
+@if (loading() && !summary()) {
+  <div class="skeleton" aria-busy="true">
+    <div class="sk sk-title"></div>
+    <div class="tiles">@for (i of [1,2,3,4,5]; track i) { <div class="sk sk-tile"></div> }</div>
+    <div class="sk sk-block"></div>
+  </div>
+} @else if (error()) {
+  <div class="error" role="alert">{{ error() }} <button mat-stroked-button (click)="load()">Retry</button></div>
+} @else {
+@if (summary(); as s) {
+  <section class="detail" [class.reloading]="loading()">
+    <header class="head">
+      <div>
+        <h2>{{ s.demographics.displayName }}</h2>
+        <div class="meta">
+          <span class="cap">{{ s.demographics.gender ?? 'gender unknown' }}</span>
+          @if (s.demographics.age !== null) { · {{ s.demographics.age }} y }
+          @if (s.demographics.birthDate) { · DOB {{ s.demographics.birthDate | date:'dd MMM yyyy' }} }
+          · v{{ s.demographics.version }}
+        </div>
+        <div class="meta">
+          @if (s.lastVitalsAt) { Last vitals {{ s.lastVitalsAt | date:'dd MMM yyyy, HH:mm' }} } @else { No vitals on record }
+        </div>
+      </div>
+      <div class="actions">
+        <button mat-stroked-button (click)="copyHandoff()" matTooltip="Copy an SBAR handoff for shift change">
+          <mat-icon>content_copy</mat-icon> Handoff
+        </button>
+        <button *appHasRole="caseRoles" mat-stroked-button (click)="openHcmsCase()" [disabled]="openingCase()"
+                matTooltip="One-time copy of this patient into HCMS and open a case">
+          <mat-icon>create_new_folder</mat-icon> Open HCMS case
+        </button>
+        <button *appHasRole="writerRoles" mat-flat-button color="primary" (click)="edit.emit(s.demographics)">
+          <mat-icon>edit</mat-icon> Edit
+        </button>
+      </div>
+    </header>
+
+    @if (s.lastVitalsAt) {
+      <div class="tiles">
+        @for (tile of tiles(); track tile.key) {
+          <div class="tile" [class]="pointsClass(tile.points)">
+            @if (tile.points !== null) { <span class="pts">{{ tile.points }} pt</span> }
+            <div class="lbl">{{ tile.label }}</div>
+            <div class="val">{{ tile.value ?? '—' }} @if (tile.value) { <small>{{ tile.unit }}</small> }</div>
+            <app-sparkline [values]="tile.trend" [label]="tile.label + ' trend'" />
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-vitals">No vitals recorded for this patient.</div>
+    }
+
+    <div class="cols">
+      <div class="box">
+        <h3>Active conditions</h3>
+        @for (c of s.conditions; track $index) {
+          <div class="row"><span>{{ c.display }}</span>@if (c.onset) { <span class="sub">since {{ c.onset | date:'MMM yyyy' }}</span> }</div>
+        } @empty { <div class="sub">No active conditions</div> }
+      </div>
+      <div class="box">
+        <h3>Active medications</h3>
+        @for (m of s.medications; track $index) {
+          <div class="row"><span>{{ m.name }}</span>@if (m.dosageText) { <span class="sub">{{ m.dosageText }}</span> }</div>
+        } @empty { <div class="sub">No active medications</div> }
+      </div>
+    </div>
+
+    <div class="box news">
+      <h3>NEWS2 early-warning score</h3>
+      @if (s.news2; as n) {
+        <div class="news-grid">
+          <div class="score" [class]="bandClass(n)"><b>{{ n.total }}</b>{{ bandLabel[n.band] }}</div>
+          <div>
+            <div class="bars">
+              @for (bar of news2Bars(); track bar.label) {
+                <div [class]="pointsClass(bar.points)"><b>{{ bar.points ?? '–' }}</b>{{ bar.label }}</div>
+              }
+            </div>
+            <p class="foot">
+              @if (n.isPartial) { <strong>Partial score</strong> — not recorded: {{ missingLabel(n) }}. }
+              Consciousness and supplemental O₂ are assumed Alert / room air.
+              @if (n.isStale) { <strong class="stale">⏱ Vitals older than 24 h.</strong> }
+              Decision support per RCP NEWS2, not a diagnosis.
+            </p>
+          </div>
+        </div>
+      } @else {
+        <span class="band band-none">Not available — no vitals</span>
+      }
+    </div>
+  </section>
+}
+}

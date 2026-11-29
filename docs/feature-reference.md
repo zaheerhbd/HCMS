@@ -480,6 +480,25 @@ Cancelled → (terminal)
 
 ---
 
+## Module — FHIR Challenge (external FHIR server)
+
+**Status:** Complete (2026-11-28, branch `feature/fhir-challenge`) · Plan: [FHIR_CHALLENGE_PLAN.md](FHIR_CHALLENGE_PLAN.md)
+
+| Feature | Endpoint | Roles |
+|---|---|---|
+| Patient list + search + paging with NEWS2 risk | `GET /api/challenge/patients?name=&count=&pageToken=` | all authenticated |
+| Read patient (ETag) | `GET /api/challenge/patients/{id}` | all authenticated |
+| Create patient on FHIR server | `POST /api/challenge/patients` → 201 | Admin, Supervisor, CareCoordinator, Clinician |
+| Edit name/gender/DOB (If-Match, 409 on conflict) | `PUT /api/challenge/patients/{id}` | Admin, Supervisor, CareCoordinator, Clinician |
+| Clinical summary (one FHIR batch) | `GET /api/challenge/patients/{id}/summary` | all authenticated |
+| SBAR handoff text | `GET /api/challenge/patients/{id}/handoff` | all authenticated |
+| Open HCMS case (one-time copy) | `POST /api/challenge/patients/{id}/open-case` | Admin, Supervisor, CareCoordinator |
+| Seed / top up demo data | `POST /api/challenge/seed` | Admin |
+
+Angular: `features/challenge` → `ChallengeWorkspaceComponent` (split view, `/challenge/patients?id=`), `ChallengePatientDetailComponent`, `ChallengePatientFormComponent` (drawer), `SparklineComponent`; service `core/services/challenge.service.ts`.
+
+---
+
 ## Backlog (Post-Phase 8)
 
 | Feature | Notes |

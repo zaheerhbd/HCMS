@@ -1,6 +1,7 @@
 ﻿using HCM.Application.Interfaces;
 using HCM.Infrastructure.BackgroundJobs;
 using HCM.Infrastructure.BackgroundServices;
+using HCM.Infrastructure.Challenge;
 using HCM.Infrastructure.Identity;
 using HCM.Infrastructure.Persistence;
 using HCM.Infrastructure.Services;
@@ -30,6 +31,11 @@ public static class DependencyInjection
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IBlobStorageService, BlobStorageService>();
         services.AddScoped<IFhirMappingService, FhirMappingService>();
+
+        // External FHIR challenge server (Medblocks) — named HttpClient + Firely gateway
+        services.AddChallengeFhir(configuration);
+        services.AddMemoryCache();
+        services.AddSingleton(TimeProvider.System);
 
         services.AddHostedService<CaseNoteEditLockService>();
         services.AddHostedService<NotificationOverdueService>();

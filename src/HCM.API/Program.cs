@@ -102,6 +102,12 @@ builder.Services.AddCors(options =>
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database");  // Custom check: Can the app connect to the database?
 
+// ── RESPONSE COMPRESSION ────────────────────────────────────────────────────────
+// WHY: FHIR challenge payloads (patient pages, clinical summaries) are verbose JSON;
+//      Brotli/Gzip cuts transfer size substantially. Safe here: responses carry no
+//      secrets that would make BREACH-style attacks relevant.
+builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
+
 // ── MVC CONTROLLERS & SWAGGER ───────────────────────────────────────────────────
 // WHY: Register controller routes and generate interactive API documentation.
 builder.Services.AddControllers();  // Scan [ApiController] classes and register routes
@@ -150,6 +156,9 @@ await DataSeeder.SeedAsync(app.Services);
 //    Location: First, so it wraps everything else.
 //    Result: Converts exceptions to RFC 7807 ProblemDetails JSON responses.
 app.UseMiddleware<ExceptionHandlerMiddleware>();
+
+// 1b. RESPONSE COMPRESSION — compress everything written after this point
+app.UseResponseCompression();
 
 // 2. REQUEST LOGGING
 //    WHY: Log every HTTP request (method, path, response code, duration) for debugging and monitoring.

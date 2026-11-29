@@ -37,6 +37,10 @@ jobs:
         working-directory: ${{ env.WORKING_DIR }}
         run: npm run lint --if-present
 
+      - name: Unit tests (headless Chrome)
+        working-directory: ${{ env.WORKING_DIR }}
+        run: npx ng test --watch=false --browsers=ChromeHeadless
+
       - name: Build (production)
         working-directory: ${{ env.WORKING_DIR }}
         run: npm run build -- --configuration production

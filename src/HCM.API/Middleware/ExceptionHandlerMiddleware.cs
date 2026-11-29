@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Text.Json;
 using FluentValidation;
+using HCM.Application.Common.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 
 
@@ -63,6 +64,20 @@ public class ExceptionHandlerMiddleware(RequestDelegate next, ILogger<ExceptionH
                 exception.Message
             ),
 
+            // Optimistic-concurrency conflict (record changed since it was read) → 409 Conflict
+            ConcurrencyConflictException => (
+                HttpStatusCode.Conflict,
+                "Conflict",
+                exception.Message
+            ),
+
+            // External FHIR server failed / timed out / not configured → 502, 503 or 504
+            UpstreamFhirException upstream => (
+                (HttpStatusCode)upstream.StatusCode,
+                "Upstream FHIR server error",
+                exception.Message
+            ),
+
             // All other unhandled exceptions → 500 Internal Server Error
             _ => (
                 HttpStatusCode.InternalServerError,
@@ -114,6 +129,18 @@ public class ExceptionHandlerMiddleware(RequestDelegate next, ILogger<ExceptionH
             Detail = detail,
             Instance = context.Request.Path,
         };
+
+        // Per-field validation errors ({ "family": ["Family name is required."] }) so forms can
+        // show each message under its field. Additive: "detail" is unchanged for existing clients.
+        if (exception is ValidationException fieldValidation)
+        {
+            var fieldErrors = fieldValidation.Errors
+                .Where(error => !string.IsNullOrEmpty(error.PropertyName))
+                .GroupBy(error => error.PropertyName)
+                .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).ToArray());
+            if (fieldErrors.Count > 0)
+                problem.Extensions["errors"] = fieldErrors;
+        }
 
         // Set response status code and content type
         context.Response.StatusCode = (int)statusCode;

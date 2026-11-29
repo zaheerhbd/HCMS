@@ -156,6 +156,8 @@ HTTP Request
 | `Hl7.Fhir.R4` (Firely SDK) | FHIR R4 serialization and validation |
 | `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` | `/health` DB check |
 | `Swashbuckle.AspNetCore` | Swagger UI |
+| `Microsoft.Extensions.Http.Resilience` | Retry / timeout / circuit breaker for the FHIR Challenge HttpClient |
+| `Microsoft.Extensions.Caching.Memory` | Short-lived cache of challenge summaries and vitals |
 | `xunit`, `FluentAssertions`, `Microsoft.EntityFrameworkCore.InMemory`, `Microsoft.AspNetCore.Mvc.Testing` | Tests |
 
 > Unused `MediatR` and Key Vault (`Azure.Extensions.AspNetCore.Configuration.Secrets`, `Azure.Identity`) package references were removed on 2026-11-27.
@@ -261,6 +263,9 @@ Full endpoint table is in [product-requirements.md](product-requirements.md) § 
 /fhir/R4/           → FhirController          metadata, Patient/Encounter/Appointment/Task/DocumentReference
                                               read + search, Patient/$everything, Patient import,
                                               POST / (transaction Bundle), POST /$import (bundle file upload)
+/api/challenge/     → ChallengeController     FHIR Challenge BFF over the external Medblocks FHIR server:
+                                              patients (list+NEWS2 / get / create / update with If-Match),
+                                              {id}/summary (one FHIR batch), {id}/handoff, {id}/open-case, seed (Admin)
 /health             → Health check (database)
 ```
 
@@ -335,6 +340,10 @@ Transaction Bundle import (POST /fhir/R4/ or POST /fhir/R4/$import):
 ```
 
 HL7 v2 (ADT/ORU via NHapi) was built and then **removed** on 2026-07-05; bundle file upload replaced it.
+
+### FHIR Challenge (external FHIR server client) — 2026-11-28
+
+HCMS is also a FHIR **client** of the Medblocks challenge server (HAPI FHIR 8.8, R4). `IChallengeFhirGateway` (Application) is implemented by `ChallengeFhirGateway` (Infrastructure, Firely `FhirClient` over the named HttpClient `ChallengeFhir`: bearer-token handler + GET-only retry + timeouts + circuit breaker). `ChallengePatientDataHandler` validates writes, computes NEWS2 (`HCM.Domain/Challenge/News2Calculator`) and caches summaries (30 s) and vitals (60 s). Challenge data is not persisted in HCMS except via the explicit "Open HCMS case" copy. See [FHIR_CHALLENGE_PLAN.md](FHIR_CHALLENGE_PLAN.md) and [challenge-recon.md](challenge-recon.md).
 
 ---
 
