@@ -16,3 +16,8 @@ public class SetActiveStatusDto
 {
     public bool IsActive { get; set; }
 }
+
+public class ResetPasswordDto
+{
+    public string NewPassword { get; set; } = string.Empty;
+}

@@ -1,3 +1,4 @@
+import { applyChartTheme, chartSeriesColors, themeColor } from '../../../core/theme/theme-color';
 import { Component, OnInit, ViewChild, ElementRef, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -38,6 +39,7 @@ export class CaseDurationComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void { this.chart?.destroy(); }
 
   private buildChart(): void {
+    applyChartTheme();
     if (!this.barCanvas || !this.report?.rows.length) return;
     this.chart = new Chart(this.barCanvas.nativeElement, {
       type: 'bar',
@@ -46,7 +48,7 @@ export class CaseDurationComponent implements OnInit, OnDestroy {
         datasets: [{
           label: 'Avg Days to Close',
           data: this.report.rows.map(r => r.averageDays),
-          backgroundColor: '#1565c0'
+          backgroundColor: themeColor('--hc-teal')
         }]
       },
       options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }

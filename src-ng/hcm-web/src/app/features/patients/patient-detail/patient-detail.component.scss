@@ -1,10 +1,10 @@
 .breadcrumb {
   margin-bottom: 12px;
   font-size: 14px;
-  color: #757575;
+  color: var(--hc-ink-3);
 
   a {
-    color: #1976d2;
+    color: var(--hc-teal);
     text-decoration: none;
   }
 }
@@ -22,16 +22,16 @@
 }
 
 .mrn-badge {
-  background: #e3f2fd;
-  color: #1976d2;
+  background: var(--hc-teal-soft);
+  color: var(--hc-teal);
   padding: 2px 8px;
   border-radius: 12px;
   font-size: 13px;
 }
 
 .primary-badge {
-  background: #e8f5e9;
-  color: #388e3c;
+  background: var(--hc-ok-soft);
+  color: var(--hc-ok);
   padding: 1px 6px;
   border-radius: 10px;
   font-size: 12px;
@@ -56,7 +56,7 @@
   label {
     display: block;
     font-size: 12px;
-    color: #757575;
+    color: var(--hc-ink-3);
     margin-bottom: 2px;
   }
 
@@ -74,7 +74,7 @@
 .empty-state {
   text-align: center;
   padding: 40px;
-  color: #757575;
+  color: var(--hc-ink-3);
 }
 
 .clickable-row {

@@ -13,7 +13,7 @@
   <div class="page-header">
     <div>
       <h1>{{ patient.firstName }} {{ patient.lastName }}</h1>
-      <span class="mrn-badge">{{ patient.mrn }}</span>
+      <span class="band">{{ patient.mrn }}</span>
     </div>
     <div class="header-actions">
       <button mat-stroked-button [routerLink]="['edit']" *ngIf="canEdit">

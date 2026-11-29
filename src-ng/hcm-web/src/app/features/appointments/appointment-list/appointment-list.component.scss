@@ -23,7 +23,7 @@
 
 .muted {
   font-size: 12px;
-  color: #757575;
+  color: var(--hc-ink-3);
 }
 
 .status-chip {
@@ -37,12 +37,12 @@
   cursor: pointer;
 
   &:hover {
-    background: #f5f5f5;
+    background: var(--hc-surface-2);
   }
 }
 
 .empty {
   text-align: center;
-  color: #757575;
+  color: var(--hc-ink-3);
   padding: 40px;
 }

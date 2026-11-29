@@ -206,7 +206,8 @@ src-ng/hcm-web/src/app/
 | HTTP | Typed `HttpClient` services per feature |
 | Forms | Reactive Forms throughout |
 | Routing | Lazy `loadComponent` / `loadChildren`; `canActivate: [authGuard]`, `roleGuard` on restricted routes |
-| UI Library | Angular Material 19 |
+| UI Library | Angular Material 19, Material 3 theme built from HCMS design tokens in `src/styles.scss` (`--hc-*`) |
+| Design system | Tokens use CSS `light-dark()`; `ThemeService` sets `<html data-theme>` (saved in `localStorage`, applied pre-boot by `index.html`). Shared classes: `.page`, `.page-header`, `.panel`, `.toolbar`, `.band` (wristband MRN/case IDs), `.chip`, `.status-dot`, `.stat-strip`. Fonts self-hosted via `@fontsource` (no CDN). Charts get colours from `core/theme/theme-color.ts` |
 | Template syntax | Angular 19 built-in control flow (`@if` / `@for`) in newer components |
 | Charts | Chart.js 4 directly; `ChangeDetectorRef.detectChanges()` before building charts inside `@if` blocks |
 | JWT storage | `localStorage` (access + refresh token keys) |

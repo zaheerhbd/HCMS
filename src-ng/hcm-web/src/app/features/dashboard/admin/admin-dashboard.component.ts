@@ -1,3 +1,4 @@
+import { applyChartTheme, chartSeriesColors, themeColor } from '../../../core/theme/theme-color';
 import { Component, OnInit, ElementRef, ViewChild, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -47,6 +48,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void { this.lineChart?.destroy(); this.roleChart?.destroy(); }
 
   private buildCharts(): void {
+    applyChartTheme();
     if (!this.data) return;
 
     if (this.lineCanvas && this.data.loginTrend.length) {
@@ -57,8 +59,8 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
           datasets: [{
             label: 'Unique Logins',
             data: this.data.loginTrend.map(d => d.count),
-            borderColor: '#1565c0',
-            backgroundColor: 'rgba(21,101,192,.12)',
+            borderColor: themeColor('--hc-teal'),
+            backgroundColor: themeColor('--hc-teal-soft'),
             tension: 0.35,
             fill: true,
             pointRadius: 4
@@ -76,7 +78,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
           datasets: [{
             label: 'Users',
             data: this.data.usersByRole.map(r => r.count),
-            backgroundColor: ['#1565c0','#2e7d32','#e65100','#6a1b9a','#c62828']
+            backgroundColor: chartSeriesColors()
           }]
         },
         options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }

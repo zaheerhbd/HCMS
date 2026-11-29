@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HCMS — UI refresh and user management prototype</title>
+<style>
+/* ===== Tokens ===== */
+:root{
+  --canvas:#EDF1F0; --surface:#FFFFFF; --surface-2:#F5F8F7; --line:#D9E1DF; --line-strong:#BFCBC8;
+  --ink:#17262B; --ink-2:#4A5C61; --ink-3:#768689;
+  --rail:#17262B; --rail-ink:#B5C6C3; --rail-active:#5EC4B6;
+  --teal:#0E6E66; --teal-hover:#0A5852; --teal-soft:#DCEFEC;
+  --ok:#2E7D4F; --ok-soft:#E1F1E7; --warn:#B7791F; --warn-soft:#FBF0DB;
+  --risk:#C2410C; --risk-soft:#FCE7DC; --crit:#B42318; --crit-soft:#FBE1DE;
+  --muted-soft:#E7ECEB;
+  --r-chip:4px; --r-ctl:8px; --r-panel:12px;
+  --shadow-overlay:0 18px 48px rgba(16,32,36,.22), 0 2px 6px rgba(16,32,36,.12);
+  --font:"IBM Plex Sans","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --canvas:#0E1618; --surface:#152124; --surface-2:#1A292D; --line:#263A3E; --line-strong:#354D52;
+  --ink:#E3ECEA; --ink-2:#A9BBB8; --ink-3:#7E9391;
+  --rail:#0A1113; --rail-ink:#9FB3B0; --rail-active:#5EC4B6;
+  --teal:#3FB3A5; --teal-hover:#5EC4B6; --teal-soft:#16393A;
+  --ok:#5CC08A; --ok-soft:#173326; --warn:#E3AE57; --warn-soft:#3A2E16;
+  --risk:#F08A5D; --risk-soft:#3D2418; --crit:#F2766B; --crit-soft:#3F1F1C; --muted-soft:#223336;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{font:14px/1.5 var(--font);color:var(--ink);background:var(--canvas);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== Prototype bar (not part of the app) ===== */
+.proto{display:flex;align-items:center;gap:12px;padding:6px 14px;background:#0B3B37;color:#D5ECE8;font-size:12.5px}
+.proto strong{color:#fff;font-weight:600}
+.proto .tabs{display:flex;gap:4px;margin-left:8px}
+.proto .tabs button{background:none;border:1px solid transparent;color:#D5ECE8;padding:3px 10px;border-radius:6px;cursor:pointer}
+.proto .tabs button[aria-selected="true"]{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#fff}
+.proto .sp{flex:1}
+.proto .themebtn{background:none;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:6px;padding:3px 10px;cursor:pointer}
+
+/* ===== App shell ===== */
+.app{display:grid;grid-template-columns:232px 1fr;height:calc(100vh - 34px)}
+.rail{background:var(--rail);color:var(--rail-ink);display:flex;flex-direction:column;padding:14px 10px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;color:#fff}
+.brand-mark{width:30px;height:30px;border-radius:8px;background:var(--rail-active);display:grid;place-items:center;color:#0B2E2B}
+.brand b{font-size:15px;letter-spacing:.01em}
+.brand small{display:block;font-size:11.5px;color:var(--rail-ink);font-weight:400;margin-top:-2px}
+.nav-group{margin:10px 0 2px;padding:0 10px;font-size:11.5px;color:#73898A}
+.nav a{display:flex;align-items:center;gap:11px;padding:7px 10px;border-radius:7px;color:var(--rail-ink);text-decoration:none;position:relative;cursor:pointer}
+.nav a:hover{background:rgba(255,255,255,.05);color:#fff}
+.nav a[aria-current="page"]{background:rgba(94,196,182,.12);color:#fff;font-weight:500}
+.nav a[aria-current="page"]::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--rail-active)}
+.nav .count{margin-left:auto;font-size:11px;background:var(--crit);color:#fff;border-radius:9px;padding:0 6px;line-height:17px}
+.rail-foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px 2px;border-top:1px solid rgba(255,255,255,.08)}
+.rail-foot .who{line-height:1.25;font-size:13px;color:#fff}
+.rail-foot .who small{display:block;color:var(--rail-ink);font-size:11.5px}
+
+.main{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.top{display:flex;align-items:center;gap:14px;height:56px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--line);flex:none}
+.crumbs{font-size:13px;color:var(--ink-3)}
+.crumbs b{color:var(--ink);font-weight:500}
+.search{flex:1;max-width:460px;margin:0 auto;display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--surface-2);color:var(--ink-3)}
+.search input{border:0;background:none;outline:0;flex:1;color:var(--ink)}
+.kbd{font-size:11px;border:1px solid var(--line-strong);border-radius:4px;padding:0 5px;color:var(--ink-3)}
+.iconbtn{width:36px;height:36px;display:grid;place-items:center;border-radius:var(--r-ctl);border:0;background:none;color:var(--ink-2);cursor:pointer;position:relative}
+.iconbtn:hover{background:var(--surface-2)}
+.dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--crit);border:2px solid var(--surface)}
+.page{flex:1;overflow:auto;padding:24px 28px 48px}
+.screen{display:none;max-width:1240px;margin:0 auto}
+.screen.on{display:block}
+
+/* ===== Page header ===== */
+.ph{display:flex;align-items:flex-end;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.ph h1{font-size:24px;line-height:1.2;font-weight:600;margin:0;letter-spacing:-.01em}
+.ph p{margin:4px 0 0;color:var(--ink-2)}
+.ph .acts{margin-left:auto;display:flex;gap:8px}
+
+/* ===== Controls ===== */
+.btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:var(--r-ctl);border:1px solid var(--line-strong);background:var(--surface);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+[data-theme="dark"] .btn.primary{color:#062320}
+.btn.primary:hover{background:var(--teal-hover)}
+.btn.danger{color:var(--crit);border-color:color-mix(in srgb,var(--crit) 40%,var(--line))}
+.btn.danger.solid{background:var(--crit);color:#fff;border-color:var(--crit)}
+.btn.ghost{border-color:transparent;background:none}
+.btn.sm{height:30px;padding:0 10px;font-size:13px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:13px;font-weight:500;color:var(--ink-2)}
+.field input,.field select{height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:var(--r-ctl);background:var(--surface)}
+.field input:focus,.field select:focus{outline:0;border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+.field .hint{font-size:12px;color:var(--ink-3)}
+.field .err{font-size:12px;color:var(--crit);display:none}
+.field.invalid input{border-color:var(--crit)}
+.field.invalid .err{display:block}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--r-ctl);overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:0 12px;height:34px;cursor:pointer;color:var(--ink-2)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--teal-soft);color:var(--ink);font-weight:500}
+
+/* ===== Panels and tables ===== */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel)}
+.panel-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.panel-h h2{font-size:15px;font-weight:600;margin:0}
+.panel-h .sub{color:var(--ink-3);font-size:13px}
+.panel-h .r{margin-left:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:12.5px;font-weight:500;color:var(--ink-3);text-align:left;padding:9px 18px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+td{padding:11px 18px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--surface-2)}
+.toolbar{display:flex;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.toolbar .search{margin:0;max-width:300px;background:var(--surface)}
+.toolbar .r{margin-left:auto;color:var(--ink-3);font-size:13px}
+.pager{display:flex;align-items:center;gap:8px;padding:10px 18px;border-top:1px solid var(--line);color:var(--ink-3);font-size:13px}
+.pager .r{margin-left:auto;display:flex;gap:6px}
+
+/* ===== The signature: wristband IDs ===== */
+.band{display:inline-flex;align-items:center;height:24px;padding:0 9px 0 11px;border-radius:var(--r-chip);background:var(--surface-2);border:1px solid var(--line);font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--ink);position:relative;white-space:nowrap}
+.band::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:var(--r-chip) 0 0 var(--r-chip);background:var(--band,var(--line-strong))}
+.band.open{--band:var(--teal)} .band.esc{--band:var(--crit)} .band.pend{--band:var(--warn)} .band.closed{--band:var(--ink-3)}
+
+/* ===== Status, roles, people ===== */
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st.ok{color:var(--ok)} .st.off{color:var(--ink-3)} .st.lock{color:var(--warn)}
+.role{display:inline-block;font-size:12px;font-weight:500;padding:1px 8px;border-radius:var(--r-chip);background:var(--muted-soft);color:var(--ink-2);margin:1px 4px 1px 0}
+.role.Admin{background:var(--crit-soft);color:var(--crit)}
+.role.Supervisor{background:var(--warn-soft);color:var(--warn)}
+.role.CareCoordinator{background:var(--teal-soft);color:var(--teal)}
+.role.Clinician{background:var(--ok-soft);color:var(--ok)}
+.person{display:flex;align-items:center;gap:10px}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--teal-soft);color:var(--teal);flex:none}
+.person b{font-weight:500;display:block;line-height:1.25}
+.person small{color:var(--ink-3);font-size:12.5px}
+.you{font-size:11px;font-weight:600;color:var(--teal);margin-left:6px}
+.rowacts{display:flex;gap:2px;justify-content:flex-end}
+
+/* ===== Dashboard ===== */
+.today{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);margin-bottom:20px}
+.today>div{padding:16px 20px}
+.today>div+div{border-left:1px solid var(--line)}
+.today .n{font-size:28px;font-weight:600;line-height:1.1;letter-spacing:-.01em}
+.today .l{color:var(--ink-2);font-size:13px}
+.today .d{font-size:12.5px;color:var(--ink-3);margin-top:4px}
+.today .d.up{color:var(--crit)}
+.grid2{display:grid;grid-template-columns:1.7fr 1fr;gap:20px}
+.due{font-size:13px}
+.due.late{color:var(--crit);font-weight:500}
+.appt{display:flex;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.appt:last-child{border-bottom:0}
+.appt time{width:52px;font-weight:600;flex:none}
+.appt small{display:block;color:var(--ink-3)}
+
+/* ===== Drawer, dialog, toast ===== */
+.scrim{position:fixed;inset:0;background:rgba(10,22,25,.42);opacity:0;pointer-events:none;transition:opacity .18s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100vw);background:var(--surface);box-shadow:var(--shadow-overlay);transform:translateX(102%);transition:transform .22s ease;display:flex;flex-direction:column;z-index:20}
+.drawer.on{transform:none}
+.drawer header{display:flex;align-items:center;gap:10px;padding:18px 22px;border-bottom:1px solid var(--line)}
+.drawer header h2{margin:0;font-size:18px;font-weight:600}
+.drawer .body{flex:1;overflow:auto;padding:20px 22px;display:flex;flex-direction:column;gap:16px}
+.drawer footer{display:flex;gap:8px;justify-content:flex-end;padding:14px 22px;border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+fieldset{border:0;margin:0;padding:0}
+legend{font-size:13px;font-weight:500;color:var(--ink-2);margin-bottom:6px}
+.rolepick{display:flex;flex-direction:column;border:1px solid var(--line-strong);border-radius:var(--r-ctl);overflow:hidden}
+.rolepick label{display:flex;gap:10px;padding:10px 12px;cursor:pointer;align-items:flex-start}
+.rolepick label+label{border-top:1px solid var(--line)}
+.rolepick label:hover{background:var(--surface-2)}
+.rolepick input{margin-top:3px;accent-color:var(--teal)}
+.rolepick b{font-weight:500;display:block}
+.rolepick small{color:var(--ink-3)}
+.rolepick label.locked{opacity:.6;cursor:not-allowed}
+.callout{border-radius:var(--r-ctl);padding:10px 12px;font-size:13px;background:var(--warn-soft);color:var(--ink)}
+.callout.info{background:var(--teal-soft)}
+.dialog{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.98);opacity:0;pointer-events:none;width:min(440px,92vw);background:var(--surface);border-radius:var(--r-panel);box-shadow:var(--shadow-overlay);padding:22px;z-index:30;transition:opacity .15s,transform .15s}
+.dialog.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+.dialog h2{margin:0 0 8px;font-size:18px;font-weight:600}
+.dialog p{margin:0 0 18px;color:var(--ink-2)}
+.dialog .acts{display:flex;justify-content:flex-end;gap:8px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:var(--r-ctl);opacity:0;transition:.2s;z-index:40;pointer-events:none;font-weight:500}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.menu{position:absolute;right:0;top:34px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-ctl);box-shadow:var(--shadow-overlay);min-width:190px;padding:4px;z-index:10;display:none}
+.menu.on{display:block}
+.menu button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px;cursor:pointer}
+.menu button:hover{background:var(--surface-2)}
+.menu button.danger{color:var(--crit)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.empty{padding:40px 18px;text-align:center;color:var(--ink-2)}
+
+/* ===== Login ===== */
+.login{display:grid;grid-template-columns:1.1fr 1fr;min-height:calc(100vh - 34px)}
+.login-art{background:var(--rail);color:#E3ECEA;padding:48px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.login-art h2{font-size:34px;line-height:1.15;font-weight:600;max-width:15ch;margin:0;letter-spacing:-.015em}
+.login-art p{color:var(--rail-ink);max-width:44ch}
+.login-art svg.ecg{position:absolute;left:0;right:0;bottom:120px;width:100%;height:120px;stroke:var(--rail-active);stroke-width:2;fill:none;opacity:.55}
+.login-form{display:grid;place-items:center;background:var(--surface);padding:32px}
+.login-form form{width:min(360px,100%);display:flex;flex-direction:column;gap:14px}
+.login-form h1{font-size:24px;margin:0;font-weight:600}
+
+/* ===== Design notes page ===== */
+.notes{display:grid;grid-template-columns:220px 1fr;gap:32px;max-width:1100px;margin:0 auto;padding:28px}
+.toc{position:sticky;top:20px;align-self:start;display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+.toc a{color:var(--ink-2);text-decoration:none;padding:5px 10px;border-left:2px solid var(--line)}
+.toc a.on{color:var(--ink);border-left-color:var(--teal);font-weight:500}
+.notes article{max-width:74ch}
+.notes section{padding-bottom:28px;margin-bottom:28px;border-bottom:1px solid var(--line)}
+.notes h1{font-size:28px;margin:0 0 6px;font-weight:600;letter-spacing:-.01em}
+.notes h2{font-size:19px;margin:0 0 10px;font-weight:600}
+.notes p,.notes li{color:var(--ink-2);line-height:1.6}
+.analogy{border-left:3px solid var(--teal);background:var(--teal-soft);padding:10px 14px;border-radius:0 var(--r-ctl) var(--r-ctl) 0;color:var(--ink);margin:12px 0}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}
+.sw{border:1px solid var(--line);border-radius:var(--r-ctl);overflow:hidden;font-size:12.5px;background:var(--surface)}
+.sw i{display:block;height:44px}
+.sw span{display:block;padding:6px 8px}
+details{border:1px solid var(--line);border-radius:var(--r-ctl);padding:10px 14px;margin:10px 0;background:var(--surface)}
+summary{cursor:pointer;font-weight:500}
+.tbl{border:1px solid var(--line);border-radius:var(--r-ctl);overflow:hidden;background:var(--surface);margin:10px 0}
+.tbl td,.tbl th{padding:8px 12px;font-size:13.5px}
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);padding:14px;margin:12px 0}
+.diagram svg{width:100%;height:auto}
+.diagram text{font-family:var(--font);fill:var(--ink)}
+
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .rail{display:none}
+  .today{grid-template-columns:1fr 1fr}
+  .today>div:nth-child(3){border-left:0}
+  .today>div:nth-child(n+3){border-top:1px solid var(--line)}
+  .grid2,.login,.notes{grid-template-columns:1fr}
+  .login-art{display:none}
+  .toc{display:none}
+  .hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-hub" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="m6.6 7.3 3.5 3M17.4 7.3l-3.5 3M6.6 16.7l3.5-3M17.4 16.7l-3.5-3"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.5 8-6.5s7 2.3 8 6.5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v6c0 4.4 3.2 7.9 7.5 9 4.3-1.1 7.5-4.6 7.5-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 8v4l3 2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="18.5" r="1.2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><path d="m11 11 9-9M16 6l2 2M18 4l2 2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M6.5 6.5a7.5 7.5 0 1 0 11 0"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></symbol>
+</svg>
+
+<div class="proto" role="banner">
+  <strong>Prototype</strong> HCMS UI refresh and user management. Click around: the sidebar, Add user, and the ⋮ menus all work.
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-view="app">App screens</button>
+    <button role="tab" aria-selected="false" data-view="login">Sign-in</button>
+    <button role="tab" aria-selected="false" data-view="notes">Design notes</button>
+  </div>
+  <span class="sp"></span>
+  <button class="themebtn" id="themeBtn" type="button">Dark mode</button>
+</div>
+
+<!-- ================= APP ================= -->
+<div class="app" id="view-app">
+  <nav class="rail" aria-label="Main">
+    <div class="brand">
+      <div class="brand-mark"><svg class="i"><use href="#i-pulse"/></svg></div>
+      <div><b>HCMS</b><small>Case management</small></div>
+    </div>
+    <div class="nav">
+      <div class="nav-group">Daily work</div>
+      <a data-go="dash" aria-current="page"><svg class="i"><use href="#i-dash"/></svg>Dashboard</a>
+      <a data-go="patients"><svg class="i"><use href="#i-people"/></svg>Patients</a>
+      <a data-go="cases"><svg class="i"><use href="#i-folder"/></svg>Cases</a>
+      <a data-go="tasks"><svg class="i"><use href="#i-task"/></svg>Tasks<span class="count">3</span></a>
+      <a data-go="appts"><svg class="i"><use href="#i-cal"/></svg>Appointments</a>
+      <div class="nav-group">Records and data</div>
+      <a data-go="docs"><svg class="i"><use href="#i-doc"/></svg>Documents</a>
+      <a data-go="fhir"><svg class="i"><use href="#i-hub"/></svg>FHIR tools</a>
+      <a data-go="challenge"><svg class="i"><use href="#i-pulse"/></svg>FHIR Challenge</a>
+      <a data-go="reports"><svg class="i"><use href="#i-chart"/></svg>Reports</a>
+      <div class="nav-group">Administration</div>
+      <a data-go="users"><svg class="i"><use href="#i-user"/></svg>Users and roles</a>
+      <a data-go="audit"><svg class="i"><use href="#i-history"/></svg>Audit log</a>
+    </div>
+    <div class="rail-foot">
+      <div class="av">AK</div>
+      <div class="who">Amira Khan<small>Admin</small></div>
+      <button class="iconbtn" style="margin-left:auto;color:var(--rail-ink)" title="Sign out" aria-label="Sign out"><svg class="i"><use href="#i-out"/></svg></button>
+    </div>
+  </nav>
+
+  <div class="main">
+    <header class="top">
+      <div class="crumbs hide-sm" id="crumbs"><b>Dashboard</b></div>
+      <label class="search"><svg class="i"><use href="#i-search"/></svg><input placeholder="Search patients, cases or MRN" aria-label="Search"><span class="kbd">Ctrl K</span></label>
+      <button class="iconbtn" aria-label="Notifications, 4 unread"><svg class="i"><use href="#i-bell"/></svg><span class="dot"></span></button>
+    </header>
+
+    <main class="page">
+      <!-- Dashboard -->
+      <section class="screen on" id="s-dash">
+        <div class="ph">
+          <div><h1>Good morning, Amira</h1><p>Sunday 29 November. 3 tasks are overdue across your cases.</p></div>
+          <div class="acts"><button class="btn"><svg class="i"><use href="#i-cal"/></svg>Schedule</button><button class="btn primary"><svg class="i"><use href="#i-plus"/></svg>New case</button></div>
+        </div>
+        <div class="today">
+          <div><div class="n">24</div><div class="l">Open cases</div><div class="d">+2 since Friday</div></div>
+          <div><div class="n">3</div><div class="l">Overdue tasks</div><div class="d up">Oldest is 4 days late</div></div>
+          <div><div class="n">6</div><div class="l">Appointments today</div><div class="d">Next at 09:30</div></div>
+          <div><div class="n">2</div><div class="l">Escalations to review</div><div class="d">Both from Ward 4</div></div>
+        </div>
+        <div class="grid2">
+          <div class="panel">
+            <div class="panel-h"><h2>My worklist</h2><span class="sub">Tasks due this week</span><button class="btn ghost sm r">View all tasks</button></div>
+            <table>
+              <thead><tr><th>Task</th><th>Case</th><th class="hide-sm">Patient</th><th>Due</th></tr></thead>
+              <tbody>
+                <tr><td>Confirm discharge transport</td><td><span class="band esc">CASE-2026-00018</span></td><td class="hide-sm">Daniel Okafor</td><td class="due late">4 days late</td></tr>
+                <tr><td>Medication reconciliation</td><td><span class="band open">CASE-2026-00021</span></td><td class="hide-sm">Priya Raman</td><td class="due late">Yesterday</td></tr>
+                <tr><td>Call family about home care</td><td><span class="band pend">CASE-2026-00016</span></td><td class="hide-sm">Tomasz Nowak</td><td class="due late">Yesterday</td></tr>
+                <tr><td>Upload signed consent</td><td><span class="band open">CASE-2026-00024</span></td><td class="hide-sm">Grace Mensah</td><td class="due">Tomorrow</td></tr>
+                <tr><td>Book physio follow-up</td><td><span class="band open">CASE-2026-00009</span></td><td class="hide-sm">Leo Martins</td><td class="due">Wed 2 Dec</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><h2>Today</h2><span class="sub">6 appointments</span></div>
+            <div class="appt"><time>09:30</time><div>Daniel Okafor<small>Discharge planning · Ward 4</small></div></div>
+            <div class="appt"><time>10:15</time><div>Priya Raman<small>Pharmacy review · Video call</small></div></div>
+            <div class="appt"><time>11:00</time><div>Family meeting, Nowak<small>Social work · Room 2B</small></div></div>
+            <div class="appt"><time>13:30</time><div>Grace Mensah<small>Intake assessment · Clinic</small></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Patients -->
+      <section class="screen" id="s-patients">
+        <div class="ph"><div><h1>Patients</h1><p>148 active patients</p></div><div class="acts"><button class="btn primary"><svg class="i"><use href="#i-plus"/></svg>Add patient</button></div></div>
+        <div class="panel">
+          <div class="toolbar"><label class="search"><svg class="i"><use href="#i-search"/></svg><input placeholder="Name or MRN" aria-label="Search patients"></label><span class="r">Showing 1–6 of 148</span></div>
+          <table>
+            <thead><tr><th>Patient</th><th>MRN</th><th class="hide-sm">Date of birth</th><th>Open cases</th><th class="hide-sm">Coordinator</th></tr></thead>
+            <tbody>
+              <tr><td><div class="person"><div class="av">DO</div><div><b>Daniel Okafor</b><small>Male</small></div></div></td><td><span class="band">MRN-2026-00012</span></td><td class="hide-sm">14 Mar 1951</td><td><span class="band esc">CASE-2026-00018</span></td><td class="hide-sm">Amira Khan</td></tr>
+              <tr><td><div class="person"><div class="av">PR</div><div><b>Priya Raman</b><small>Female</small></div></div></td><td><span class="band">MRN-2026-00015</span></td><td class="hide-sm">2 Jul 1968</td><td><span class="band open">CASE-2026-00021</span></td><td class="hide-sm">Sam Whitfield</td></tr>
+              <tr><td><div class="person"><div class="av">TN</div><div><b>Tomasz Nowak</b><small>Male</small></div></div></td><td><span class="band">MRN-2026-00009</span></td><td class="hide-sm">30 Jan 1944</td><td><span class="band pend">CASE-2026-00016</span></td><td class="hide-sm">Amira Khan</td></tr>
+              <tr><td><div class="person"><div class="av">GM</div><div><b>Grace Mensah</b><small>Female</small></div></div></td><td><span class="band">MRN-2026-00022</span></td><td class="hide-sm">19 Sep 1990</td><td><span class="band open">CASE-2026-00024</span></td><td class="hide-sm">Lena Fischer</td></tr>
+              <tr><td><div class="person"><div class="av">LM</div><div><b>Leo Martins</b><small>Male</small></div></div></td><td><span class="band">MRN-2026-00004</span></td><td class="hide-sm">5 May 1979</td><td><span class="band open">CASE-2026-00009</span></td><td class="hide-sm">Sam Whitfield</td></tr>
+              <tr><td><div class="person"><div class="av">HS</div><div><b>Hana Suzuki</b><small>Female</small></div></div></td><td><span class="band">MRN-2026-00002</span></td><td class="hide-sm">11 Dec 1958</td><td><span class="band closed">CASE-2026-00003</span></td><td class="hide-sm">Lena Fischer</td></tr>
+            </tbody>
+          </table>
+          <div class="pager">Page 1 of 25<div class="r"><button class="btn sm" disabled>Previous</button><button class="btn sm">Next</button></div></div>
+        </div>
+      </section>
+
+      <!-- Users -->
+      <section class="screen" id="s-users">
+        <div class="ph">
+          <div><h1>Users and roles</h1><p>Who can sign in to HCMS and what each person can do.</p></div>
+          <div class="acts"><button class="btn primary" id="addUserBtn"><svg class="i"><use href="#i-plus"/></svg>Add user</button></div>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="userSearch" placeholder="Name, username or email" aria-label="Search users"></label>
+            <select class="btn" id="roleFilter" aria-label="Filter by role" style="padding-right:8px">
+              <option value="">All roles</option><option>Admin</option><option>Supervisor</option><option value="CareCoordinator">Care coordinator</option><option>Clinician</option><option value="ReadOnly">Read only</option>
+            </select>
+            <div class="seg" role="group" aria-label="Filter by status" id="statusSeg">
+              <button aria-pressed="true" data-s="">All</button><button aria-pressed="false" data-s="active">Active</button><button aria-pressed="false" data-s="locked">Locked</button><button aria-pressed="false" data-s="inactive">Deactivated</button>
+            </div>
+            <span class="r" id="userCount"></span>
+          </div>
+          <table>
+            <thead><tr><th>Name</th><th class="hide-sm">Username</th><th>Roles</th><th>Status</th><th class="hide-sm">Last sign-in</th><th><span class="sr" style="position:absolute;left:-9999px">Actions</span></th></tr></thead>
+            <tbody id="userRows"></tbody>
+          </table>
+          <div class="pager">20 per page<div class="r"><button class="btn sm" disabled>Previous</button><button class="btn sm" disabled>Next</button></div></div>
+        </div>
+      </section>
+
+      <!-- Placeholder screens -->
+      <section class="screen" id="s-generic"><div class="ph"><div><h1 id="genTitle">Cases</h1><p>This screen gets the same treatment as Patients: page header, one panel, toolbar, table, pager.</p></div></div>
+        <div class="panel"><div class="empty">The prototype shows Dashboard, Patients and Users in full. The other screens reuse those same parts.</div></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ================= LOGIN ================= -->
+<div class="login" id="view-login" hidden>
+  <div class="login-art">
+    <div class="brand" style="padding:0"><div class="brand-mark"><svg class="i"><use href="#i-pulse"/></svg></div><div><b>HCMS</b><small>Case management</small></div></div>
+    <svg class="ecg" viewBox="0 0 800 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70h180l18-40 22 80 20-60 14 20h170l16-30 20 60 18-50 12 20h310"/></svg>
+    <div>
+      <h2>Every patient, from intake to discharge.</h2>
+      <p>Cases, tasks, notes and appointments for the whole care team, in one place.</p>
+    </div>
+  </div>
+  <div class="login-form">
+    <form onsubmit="return false">
+      <h1>Sign in</h1>
+      <p style="margin:0;color:var(--ink-2)">Use the account your administrator gave you.</p>
+      <div class="field"><label for="lu">Username</label><input id="lu" autocomplete="username"></div>
+      <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password"></div>
+      <button class="btn primary" style="justify-content:center;height:40px">Sign in</button>
+      <p style="font-size:12.5px;color:var(--ink-3);margin:6px 0 0">After 5 failed attempts the account locks for 15 minutes. An admin can unlock it sooner.</p>
+    </form>
+  </div>
+</div>
+
+<!-- ================= NOTES ================= -->
+<div class="notes" id="view-notes" hidden>
+  <nav class="toc" aria-label="Design notes">
+    <a href="#n-why">Why change</a>
+    <a href="#n-look">The new look</a>
+    <a href="#n-nav">Navigation</a>
+    <a href="#n-users">User management</a>
+    <a href="#n-backend">Backend changes</a>
+    <a href="#n-plan">Rollout plan</a>
+  </nav>
+  <article>
+    <section id="n-why">
+      <h1>UI refresh and user management</h1>
+      <p>What is changing, why, and how it will roll out. The working screens are under <b>App screens</b> above.</p>
+      <h2>Why change</h2>
+      <ul>
+        <li>The app uses Angular Material's stock "azure-blue" theme, plus inline styles in many components. Spacing, colours and headers differ from screen to screen.</li>
+        <li>The blue toolbar and blue sidebar compete for attention, so the content looks like the least important thing on the page.</li>
+        <li>There is no screen for managing users. The API exists, but an admin can only add or deactivate someone by calling it directly.</li>
+      </ul>
+    </section>
+
+    <section id="n-look">
+      <h2>The new look</h2>
+      <p>A calm, cool clinical palette: dark slate for the frame, white for the work, and one teal for actions. Strong colours are kept for meaning (overdue, escalated, locked) so they stand out when they matter.</p>
+      <div class="swatches">
+        <div class="sw"><i style="background:#17262B"></i><span>Slate · frame</span></div>
+        <div class="sw"><i style="background:#EDF1F0"></i><span>Canvas</span></div>
+        <div class="sw"><i style="background:#0E6E66"></i><span>Teal · actions</span></div>
+        <div class="sw"><i style="background:#B7791F"></i><span>Amber · pending</span></div>
+        <div class="sw"><i style="background:#B42318"></i><span>Red · overdue</span></div>
+      </div>
+      <p><b>The signature detail: wristband IDs.</b> Every MRN and case number is shown as a small band with a coloured edge. The edge shows the case status: teal is open, amber is pending, red is escalated, grey is closed.</p>
+      <div class="analogy">Like a hospital wristband: the ID is printed the same way everywhere, and the colour tells staff something important at a glance, without reading.</div>
+      <p><span class="band open">CASE-2026-00021</span> <span class="band pend">CASE-2026-00016</span> <span class="band esc">CASE-2026-00018</span> <span class="band closed">CASE-2026-00003</span> <span class="band">MRN-2026-00012</span></p>
+      <details><summary>Type, spacing and corners</summary>
+        <ul>
+          <li><b>Type:</b> IBM Plex Sans, self-hosted through npm (no CDN). Its numbers are equal width, so columns of dates and IDs line up. Sizes: 24 page title, 15 panel title, 14 body, 12.5 meta.</li>
+          <li><b>Corners scale with size:</b> 4 px on chips, 8 px on buttons and inputs, 12 px on panels.</li>
+          <li><b>Shadows only on things that float</b> (drawers, dialogs, menus). Panels use a thin border instead.</li>
+          <li><b>Dark mode</b> uses the same tokens, so every screen supports it with no per-screen work.</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="n-nav">
+      <h2>Navigation</h2>
+      <p>Nine flat links become three groups. The top bar holds one global search for patients, cases and MRNs, which replaces the coloured title bar.</p>
+      <div class="diagram">
+        <svg viewBox="0 0 640 210" role="img" aria-label="Navigation grouped into Daily work, Records and data, and Administration">
+          <g font-size="13">
+            <rect x="10" y="10" width="190" height="190" rx="10" fill="var(--teal-soft)" stroke="var(--teal)"/>
+            <text x="24" y="34" font-weight="600">Daily work</text>
+            <text x="24" y="62">Dashboard</text><text x="24" y="86">Patients</text><text x="24" y="110">Cases</text><text x="24" y="134">Tasks</text><text x="24" y="158">Appointments</text>
+            <rect x="225" y="10" width="190" height="190" rx="10" fill="var(--surface-2)" stroke="var(--line-strong)"/>
+            <text x="239" y="34" font-weight="600">Records and data</text>
+            <text x="239" y="62">Documents</text><text x="239" y="86">FHIR tools</text><text x="239" y="110">FHIR Challenge</text><text x="239" y="134">Reports</text>
+            <rect x="440" y="10" width="190" height="190" rx="10" fill="var(--crit-soft)" stroke="var(--crit)"/>
+            <text x="454" y="34" font-weight="600">Administration</text>
+            <text x="454" y="56" font-size="11.5" fill="var(--ink-3)">Admin role only</text>
+            <text x="454" y="86">Users and roles (new)</text><text x="454" y="110">Audit log</text>
+          </g>
+        </svg>
+      </div>
+      <div class="analogy">Like the signs in a hospital corridor: wards, records and admin offices are grouped, so you look in the right direction first instead of reading every door.</div>
+    </section>
+
+    <section id="n-users">
+      <h2>User management</h2>
+      <p>One screen at <b>Administration › Users and roles</b>, visible only to Admins.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Action</th><th>How</th><th>Safeguard</th></tr></thead>
+        <tbody>
+          <tr><td>Find people</td><td>Search by name, username or email. Filter by role and status</td><td>—</td></tr>
+          <tr><td>Add a user</td><td>Drawer: name, username, email, temporary password, roles</td><td>Username and email must be unique. Password at least 8 characters</td></tr>
+          <tr><td>Edit details</td><td>Same drawer, prefilled</td><td>Username can't change: the audit log refers to it</td></tr>
+          <tr><td>Change roles</td><td>Tick boxes, each with a one-line description</td><td>You can't remove your own Admin role</td></tr>
+          <tr><td>Deactivate or reactivate</td><td>⋮ menu, with a confirm step</td><td>You can't deactivate yourself or the last active Admin. Deactivating signs the person out everywhere</td></tr>
+          <tr><td>Unlock</td><td>⋮ menu on a locked account</td><td>Clears failed attempts and the lockout</td></tr>
+          <tr><td>Reset password</td><td>⋮ menu: set a temporary password</td><td>Signs the person out everywhere. Written to the audit log, never the password itself</td></tr>
+        </tbody>
+      </table></div>
+      <div class="analogy">Deactivating is like disabling a staff ID badge rather than shredding the staff file: the person can't get in, but their name stays on every note and audit entry they made. Users are never hard-deleted.</div>
+    </section>
+
+    <section id="n-backend">
+      <h2>Backend changes</h2>
+      <p>The Users API already covers list, search, create, edit, roles and activate. A few additions are needed:</p>
+      <ul>
+        <li><b>New:</b> <code>POST /api/users/{id}/unlock</code> and <code>POST /api/users/{id}/reset-password</code>, both in <code>UserDataHandler</code>.</li>
+        <li><b>UserDto gains</b> <code>isLockedOut</code> and <code>lastLoginAt</code> (from the login audit entries, so no migration). Optional filters: <code>role</code> and <code>status</code>.</li>
+        <li><b>Safeguards</b> enforced on the server, not only hidden in the UI: no self-deactivation, no removing your own Admin role, always at least one active Admin.</li>
+        <li><b>Clean up the controller:</b> it currently catches every exception and returns its message as a 400. It should rely on the shared middleware instead, which returns ProblemDetails and doesn't leak internal errors.</li>
+        <li>xUnit tests for each new rule.</li>
+      </ul>
+    </section>
+
+    <section id="n-plan">
+      <h2>Rollout plan</h2>
+      <div class="diagram">
+        <svg viewBox="0 0 640 110" role="img" aria-label="Four steps: theme and shell, user management, screen sweep, test and polish">
+          <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="var(--ink-3)"/></marker></defs>
+          <g font-size="12.5">
+            <rect x="6" y="20" width="140" height="70" rx="10" fill="var(--teal-soft)" stroke="var(--teal)"/><text x="18" y="46" font-weight="600">1 Theme + shell</text><text x="18" y="68" fill="var(--ink-2)">Tokens, font, nav</text>
+            <rect x="168" y="20" width="140" height="70" rx="10" fill="var(--surface-2)" stroke="var(--line-strong)"/><text x="180" y="46" font-weight="600">2 Users screen</text><text x="180" y="68" fill="var(--ink-2)">API + Angular</text>
+            <rect x="330" y="20" width="140" height="70" rx="10" fill="var(--surface-2)" stroke="var(--line-strong)"/><text x="342" y="46" font-weight="600">3 Screen sweep</text><text x="342" y="68" fill="var(--ink-2)">All 40 components</text>
+            <rect x="492" y="20" width="140" height="70" rx="10" fill="var(--surface-2)" stroke="var(--line-strong)"/><text x="504" y="46" font-weight="600">4 Test + report</text><text x="504" y="68" fill="var(--ink-2)">Tests, screenshots</text>
+            <path d="M146 55h20M308 55h20M470 55h20" stroke="var(--ink-3)" stroke-width="1.5" marker-end="url(#ar)"/>
+          </g>
+        </svg>
+      </div>
+      <ol>
+        <li><b>Theme and shell.</b> A Material 3 custom theme built from these tokens replaces the prebuilt one. Then the new sidebar, top bar and search, plus a dark-mode toggle saved per browser. Most screens improve at this step with no other changes.</li>
+        <li><b>Users and roles screen.</b> The backend additions above, then the Angular screen (list, drawer, confirm dialogs), with tests.</li>
+        <li><b>Screen sweep.</b> Move inline styles into shared page-header, panel, table and wristband styles, screen by screen.</li>
+        <li><b>Test and report.</b> Run <code>dotnet test</code> and <code>ng test</code>, check the bundle budget, take screenshots in light and dark, and write the report.</li>
+      </ol>
+      <p>Work goes on a new branch, <code>feature/ui-refresh</code>, built on top of the FHIR Challenge branch so those screens are restyled too. It would be merged after PR #7.</p>
+    </section>
+  </article>
+</div>
+
+<!-- Overlays -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-labelledby="drawerTitle" role="dialog" aria-modal="true">
+  <header><h2 id="drawerTitle">Add user</h2><button class="iconbtn" style="margin-left:auto" id="drawerClose" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+  <form class="body" id="userForm" novalidate>
+    <div class="two">
+      <div class="field"><label for="fFirst">First name</label><input id="fFirst" required><span class="err">Enter a first name.</span></div>
+      <div class="field"><label for="fLast">Last name</label><input id="fLast" required><span class="err">Enter a last name.</span></div>
+    </div>
+    <div class="field"><label for="fUser">Username</label><input id="fUser" required autocomplete="off"><span class="hint" id="userHint">Used to sign in. It can't be changed later.</span><span class="err">This username is already taken.</span></div>
+    <div class="field"><label for="fEmail">Email</label><input id="fEmail" type="email" required><span class="err">Enter a valid email address.</span></div>
+    <div class="field" id="pwField"><label for="fPw">Temporary password</label><input id="fPw" type="text" autocomplete="off"><span class="hint">At least 8 characters. Share it with the person securely.</span><span class="err">Use at least 8 characters.</span></div>
+    <fieldset>
+      <legend>Roles</legend>
+      <div class="rolepick" id="rolePick">
+        <label><input type="checkbox" value="Admin"><span><b>Admin</b><small>Everything, including users and the audit log</small></span></label>
+        <label><input type="checkbox" value="Supervisor"><span><b>Supervisor</b><small>Reassigns cases and approves escalations</small></span></label>
+        <label><input type="checkbox" value="CareCoordinator"><span><b>Care coordinator</b><small>Creates cases, tasks, notes and appointments</small></span></label>
+        <label><input type="checkbox" value="Clinician"><span><b>Clinician</b><small>Works on assigned cases and adds notes</small></span></label>
+        <label><input type="checkbox" value="ReadOnly"><span><b>Read only</b><small>Views patients, cases and documents</small></span></label>
+      </div>
+      <span class="err" id="roleErr" style="font-size:12px;color:var(--crit);display:none">Pick at least one role.</span>
+    </fieldset>
+    <div class="callout info" id="selfNote" hidden>This is your account. You can't remove your own Admin role.</div>
+  </form>
+  <footer><button class="btn" id="drawerCancel" type="button">Cancel</button><button class="btn primary" id="drawerSave" type="button">Add user</button></footer>
+</aside>
+
+<div class="dialog" id="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle" aria-describedby="dlgText">
+  <h2 id="dlgTitle"></h2><p id="dlgText"></p>
+  <div class="field" id="dlgPw" hidden style="margin:-6px 0 18px"><label for="dlgPwIn">New temporary password</label><input id="dlgPwIn" type="text" autocomplete="off"></div>
+  <div class="acts"><button class="btn" id="dlgCancel">Cancel</button><button class="btn" id="dlgOk"></button></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  // ----- Prototype data -----
+  const ME = 'akhan';
+  const ROLE_LABEL = {Admin:'Admin',Supervisor:'Supervisor',CareCoordinator:'Care coordinator',Clinician:'Clinician',ReadOnly:'Read only'};
+  let users = [
+    {id:1,first:'Amira',last:'Khan',username:'akhan',email:'amira.khan@hcms.example',roles:['Admin'],status:'active',seen:'Today, 08:02'},
+    {id:2,first:'Sam',last:'Whitfield',username:'swhitfield',email:'sam.whitfield@hcms.example',roles:['Supervisor','CareCoordinator'],status:'active',seen:'Today, 07:45'},
+    {id:3,first:'Lena',last:'Fischer',username:'lfischer',email:'lena.fischer@hcms.example',roles:['CareCoordinator'],status:'active',seen:'Yesterday'},
+    {id:4,first:'Marcus',last:'Bell',username:'mbell',email:'marcus.bell@hcms.example',roles:['Clinician'],status:'locked',seen:'27 Nov'},
+    {id:5,first:'Ines',last:'Duarte',username:'iduarte',email:'ines.duarte@hcms.example',roles:['Clinician'],status:'active',seen:'26 Nov'},
+    {id:6,first:'Kwame',last:'Asante',username:'kasante',email:'kwame.asante@hcms.example',roles:['ReadOnly'],status:'inactive',seen:'2 Oct'},
+    {id:7,first:'Ruth',last:'Adler',username:'radler',email:'ruth.adler@hcms.example',roles:['Admin','Supervisor'],status:'active',seen:'25 Nov'}
+  ];
+  let statusFilter = '';
+
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const initials = u => (u.first[0]+u.last[0]).toUpperCase();
+  const activeAdmins = () => users.filter(u => u.status!=='inactive' && u.roles.includes('Admin')).length;
+
+  // ----- Views and theme -----
+  $$('.proto [data-view]').forEach(b => b.onclick = () => {
+    $$('.proto [data-view]').forEach(x => x.setAttribute('aria-selected', x===b));
+    ['app','login','notes'].forEach(v => $('#view-'+v).hidden = v!==b.dataset.view);
+  });
+  const setTheme = t => { document.documentElement.dataset.theme = t; $('#themeBtn').textContent = t==='dark' ? 'Light mode' : 'Dark mode'; localStorage.setItem('hcms-proto-theme', t); };
+  setTheme(localStorage.getItem('hcms-proto-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  $('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme==='dark' ? 'light' : 'dark');
+
+  // ----- Sidebar navigation -----
+  const TITLES = {dash:'Dashboard',patients:'Patients',cases:'Cases',tasks:'Tasks',appts:'Appointments',docs:'Documents',fhir:'FHIR tools',challenge:'FHIR Challenge',reports:'Reports',users:'Users and roles',audit:'Audit log'};
+  $$('.nav a').forEach(a => a.onclick = () => {
+    $$('.nav a').forEach(x => x.removeAttribute('aria-current'));
+    a.setAttribute('aria-current','page');
+    const go = a.dataset.go, real = ['dash','patients','users'].includes(go);
+    $$('.screen').forEach(s => s.classList.remove('on'));
+    $(real ? '#s-'+go : '#s-generic').classList.add('on');
+    if (!real) $('#genTitle').textContent = TITLES[go];
+    $('#crumbs').innerHTML = (go==='users'||go==='audit' ? 'Administration › ' : '') + '<b>'+TITLES[go]+'</b>';
+  });
+
+  // ----- Users table -----
+  function statusCell(u){
+    if (u.status==='locked') return '<span class="st lock">Locked</span>';
+    if (u.status==='inactive') return '<span class="st off">Deactivated</span>';
+    return '<span class="st ok">Active</span>';
+  }
+  function render(){
+    const q = $('#userSearch').value.trim().toLowerCase(), role = $('#roleFilter').value;
+    const rows = users.filter(u =>
+      (!q || (u.first+' '+u.last+' '+u.username+' '+u.email).toLowerCase().includes(q)) &&
+      (!role || u.roles.includes(role)) && (!statusFilter || u.status===statusFilter));
+    $('#userCount').textContent = rows.length + ' of ' + users.length + ' users';
+    $('#userRows').innerHTML = rows.length ? rows.map(u => `
+      <tr>
+        <td><div class="person"><div class="av">${initials(u)}</div><div><b>${u.first} ${u.last}${u.username===ME?'<span class="you">You</span>':''}</b><small>${u.email}</small></div></div></td>
+        <td class="hide-sm">${u.username}</td>
+        <td>${u.roles.map(r=>`<span class="role ${r}">${ROLE_LABEL[r]}</span>`).join('')}</td>
+        <td>${statusCell(u)}</td>
+        <td class="hide-sm" style="color:var(--ink-2)">${u.seen}</td>
+        <td><div class="rowacts" style="position:relative">
+          <button class="iconbtn" data-edit="${u.id}" aria-label="Edit ${u.first} ${u.last}"><svg class="i"><use href="#i-edit"/></svg></button>
+          <button class="iconbtn" data-menu="${u.id}" aria-label="More actions for ${u.first} ${u.last}" aria-haspopup="menu"><svg class="i"><use href="#i-more"/></svg></button>
+        </div></td>
+      </tr>`).join('') : '<tr><td colspan="6"><div class="empty">No users match these filters. Clear the search or pick another role.</div></td></tr>';
+  }
+  $('#userSearch').oninput = render; $('#roleFilter').onchange = render;
+  $$('#statusSeg button').forEach(b => b.onclick = () => { $$('#statusSeg button').forEach(x=>x.setAttribute('aria-pressed', x===b)); statusFilter = b.dataset.s; render(); });
+
+  // ----- Row menu -----
+  let openMenu = null;
+  function closeMenu(){ openMenu?.remove(); openMenu = null; }
+  document.addEventListener('click', e => {
+    const m = e.target.closest('[data-menu]'), ed = e.target.closest('[data-edit]');
+    if (ed) { openDrawer(users.find(u=>u.id==ed.dataset.edit)); return; }
+    if (!m) { if (!e.target.closest('.menu')) closeMenu(); return; }
+    e.stopPropagation(); closeMenu();
+    const u = users.find(x=>x.id==m.dataset.menu), me = u.username===ME;
+    const menu = document.createElement('div'); menu.className = 'menu on'; menu.setAttribute('role','menu');
+    menu.innerHTML =
+      `<button role="menuitem" data-a="edit"><svg class="i"><use href="#i-edit"/></svg>Edit details and roles</button>` +
+      `<button role="menuitem" data-a="reset"><svg class="i"><use href="#i-key"/></svg>Reset password</button>` +
+      (u.status==='locked' ? `<button role="menuitem" data-a="unlock"><svg class="i"><use href="#i-lock"/></svg>Unlock account</button>` : '') +
+      '<hr>' +
+      (u.status==='inactive'
+        ? `<button role="menuitem" data-a="activate"><svg class="i"><use href="#i-power"/></svg>Reactivate</button>`
+        : `<button role="menuitem" class="danger" data-a="deactivate" ${me?'disabled title="You can\'t deactivate your own account"':''}><svg class="i"><use href="#i-power"/></svg>Deactivate${me?' (not allowed for you)':''}</button>`);
+    m.parentElement.appendChild(menu); openMenu = menu;
+    menu.onclick = ev => { const a = ev.target.closest('[data-a]'); if (!a || a.disabled) return; closeMenu(); act(a.dataset.a, u); };
+    menu.querySelector('button').focus();
+  });
+  document.addEventListener('keydown', e => { if (e.key==='Escape') { closeMenu(); closeDrawer(); closeDialog(); } });
+
+  function act(a, u){
+    const name = u.first+' '+u.last;
+    if (a==='edit') return openDrawer(u);
+    if (a==='unlock') { u.status='active'; render(); return toast(name+' unlocked.'); }
+    if (a==='activate') { u.status='active'; render(); return toast(name+' reactivated.'); }
+    if (a==='deactivate') {
+      if (u.roles.includes('Admin') && activeAdmins()<=1) return toast("Can't deactivate the last active Admin.");
+      return confirmDialog('Deactivate '+name+'?', name+" will be signed out everywhere and won't be able to sign in. Their notes and history stay. You can reactivate them later.", 'Deactivate', true, () => { u.status='inactive'; render(); toast(name+' deactivated.'); });
+    }
+    if (a==='reset') return confirmDialog('Reset password for '+name+'?', "They'll be signed out everywhere and will need this temporary password to sign in.", 'Reset password', false, pw => { toast('Password reset for '+name+'.'); }, true);
+  }
+
+  // ----- Drawer -----
+  let editing = null;
+  function openDrawer(u){
+    editing = u || null;
+    $('#drawerTitle').textContent = u ? 'Edit '+u.first+' '+u.last : 'Add user';
+    $('#drawerSave').textContent = u ? 'Save changes' : 'Add user';
+    $('#fFirst').value = u?.first||''; $('#fLast').value = u?.last||''; $('#fEmail').value = u?.email||'';
+    $('#fUser').value = u?.username||''; $('#fUser').disabled = !!u; $('#fPw').value = '';
+    $('#pwField').hidden = !!u;
+    $$('.field').forEach(f=>f.classList.remove('invalid')); $('#roleErr').style.display='none';
+    const me = u && u.username===ME; $('#selfNote').hidden = !me;
+    $$('#rolePick label').forEach(l => {
+      const cb = l.querySelector('input'); cb.checked = u ? u.roles.includes(cb.value) : cb.value==='CareCoordinator';
+      const lock = me && cb.value==='Admin'; cb.disabled = lock; l.classList.toggle('locked', lock);
+    });
+    $('#scrim').classList.add('on'); $('#drawer').classList.add('on'); setTimeout(()=>$(u?'#fFirst':'#fFirst').focus(),50);
+  }
+  function closeDrawer(){ $('#scrim').classList.remove('on'); $('#drawer').classList.remove('on'); }
+  $('#addUserBtn').onclick = () => openDrawer(null);
+  $('#drawerClose').onclick = $('#drawerCancel').onclick = closeDrawer;
+  $('#scrim').onclick = () => { closeDrawer(); closeDialog(); };
+  $('#drawerSave').onclick = () => {
+    const bad = (sel, cond) => { $(sel).closest('.field').classList.toggle('invalid', cond); return cond; };
+    let err = false;
+    err = bad('#fFirst', !$('#fFirst').value.trim()) || err;
+    err = bad('#fLast', !$('#fLast').value.trim()) || err;
+    err = bad('#fEmail', !/^\S+@\S+\.\S+$/.test($('#fEmail').value)) || err;
+    if (!editing) {
+      const uname = $('#fUser').value.trim(), taken = users.some(u=>u.username===uname);
+      $('#fUser').closest('.field').querySelector('.err').textContent = uname ? 'This username is already taken.' : 'Enter a username.';
+      err = bad('#fUser', !uname || taken) || err;
+      err = bad('#fPw', $('#fPw').value.length<8) || err;
+    }
+    const roles = $$('#rolePick input:checked').map(c=>c.value);
+    $('#roleErr').style.display = roles.length ? 'none' : 'block'; if (!roles.length) err = true;
+    if (err) return;
+    if (editing) {
+      Object.assign(editing, {first:$('#fFirst').value.trim(), last:$('#fLast').value.trim(), email:$('#fEmail').value.trim(), roles});
+      toast('Changes saved.');
+    } else {
+      users.unshift({id:Date.now(), first:$('#fFirst').value.trim(), last:$('#fLast').value.trim(), username:$('#fUser').value.trim(), email:$('#fEmail').value.trim(), roles, status:'active', seen:'Never'});
+      toast('User added.');
+    }
+    closeDrawer(); render();
+  };
+
+  // ----- Confirm dialog -----
+  let onOk = null;
+  function confirmDialog(title, text, okText, danger, cb, withPw){
+    $('#dlgTitle').textContent = title; $('#dlgText').textContent = text;
+    $('#dlgOk').textContent = okText; $('#dlgOk').className = 'btn ' + (danger ? 'danger solid' : 'primary');
+    $('#dlgPw').hidden = !withPw; $('#dlgPwIn').value = '';
+    onOk = cb; $('#scrim').classList.add('on'); $('#dialog').classList.add('on'); setTimeout(()=>(withPw?$('#dlgPwIn'):$('#dlgCancel')).focus(),50);
+  }
+  function closeDialog(){ $('#dialog').classList.remove('on'); if (!$('#drawer').classList.contains('on')) $('#scrim').classList.remove('on'); }
+  $('#dlgCancel').onclick = closeDialog;
+  $('#dlgOk').onclick = () => {
+    if (!$('#dlgPw').hidden && $('#dlgPwIn').value.length < 8) { $('#dlgPwIn').focus(); $('#dlgPwIn').style.borderColor='var(--crit)'; return; }
+    $('#dlgPwIn').style.borderColor=''; closeDialog(); onOk?.();
+  };
+
+  // ----- Toast -----
+  let tt; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2600); }
+
+  // ----- Notes TOC highlight -----
+  const links = $$('.toc a');
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(l => l.classList.toggle('on', l.getAttribute('href')==='#'+e.target.id)); }), {rootMargin:'-20% 0px -70% 0px'});
+  $$('.notes section').forEach(s => io.observe(s));
+
+  render();
+})();
+</script>
+</body>
+</html>

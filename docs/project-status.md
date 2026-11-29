@@ -1,12 +1,14 @@
 # HCMS — Project Status
 
-**Last Updated:** 2026-11-27 (Docs synced with code — stale tech/HL7/Key Vault references removed; Phase 4/5 status corrected; blockers refreshed)
+**Last Updated:** 2026-11-29 (UI refresh + Users and roles admin screen on `feature/ui-refresh`)
 **Current Phase:** Phase 8 — Testing, Security & Polish (In Progress)
 **Overall Progress:** 162 / 205 tasks complete (~79%)
 
 > **Local dev confirmed working:** API starts, DB created, migrations applied, seed runs. Run with `dotnet run` from `src/HCM.API`. Login: `admin` / `Admin@123!`.
 
 > **FHIR Challenge (2026-11-28):** all build phases (0–7) done on branch `feature/fhir-challenge` — backend, Angular workspace, demo seed (16 patients live in the sandbox), tests (+158) and docs. Remaining before the Dec 3 demo: add `ChallengeFhir__BearerToken` to `hcm-prod-api` App Settings (not present as of 2026-11-28), merge to `main` (deploys prod), run `SEED=1 node scripts/challenge-smoke.mjs` against prod on demo morning, record the backup video. See [fhir-challenge-report.html](fhir-challenge-report.html).
+
+> **UI refresh (2026-11-29):** branch `feature/ui-refresh` (on top of `feature/fhir-challenge`; merge after PR #7). New design system (tokens, light/dark, self-hosted fonts, grouped sidebar, global patient search), every screen restyled, and an Admin **Users and roles** screen with unlock / reset password / deactivate and server-side safeguards. Fixed: password hashes written to the audit log. Tests: .NET 188 unit + 44 API, Angular 60 — all passing. See [ui-refresh-report.html](ui-refresh-report.html).
 
 > Update this file at the start of each working session. It should answer: where are we, what's blocking us, what's next.
 

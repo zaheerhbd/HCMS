@@ -1,3 +1,4 @@
+<div class="page">
 <div class="page-container">
   <h1>FHIR R4 Explorer</h1>
   <p class="subtitle">Fetch any FHIR resource by type and ID to inspect the raw JSON representation.</p>
@@ -24,7 +25,7 @@
     </mat-card-content>
   </mat-card>
 
-  <div *ngIf="loading" class="spinner-wrap">
+  <div *ngIf="loading" class="loading-row">
     <mat-spinner diameter="36"></mat-spinner>
   </div>
 
@@ -36,4 +37,5 @@
       <ngx-json-viewer [json]="result" [expanded]="true"></ngx-json-viewer>
     </mat-card-content>
   </mat-card>
+</div>
 </div>
