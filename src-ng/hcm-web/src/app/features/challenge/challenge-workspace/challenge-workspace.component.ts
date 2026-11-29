@@ -128,7 +128,7 @@ export class ChallengeWorkspaceComponent implements OnInit {
 
   /** Opens a patient in the detail pane (updates the URL). */
   select(patientId: string): void {
-    this.router.navigate(['/fhir-connect/patients'], { queryParams: { id: patientId } });
+    this.router.navigate(['/ehr-connect/patients'], { queryParams: { id: patientId } });
   }
 
   openNew(): void { this.editing.set(null); this.drawerOpen.set(true); }
