@@ -23,10 +23,8 @@ export class ThemeService {
     localStorage.setItem(ThemeService.STORAGE_KEY, mode);
   }
 
-  // Uses the attribute set by index.html, falling back to the OS preference
+  // Uses the attribute set by index.html; light is the default until the user picks dark
   private readInitialMode(): ThemeMode {
-    const attr = document.documentElement.getAttribute('data-theme');
-    if (attr === 'dark' || attr === 'light') return attr;
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   }
 }

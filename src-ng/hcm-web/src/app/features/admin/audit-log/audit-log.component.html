@@ -114,7 +114,8 @@
             @if (row.oldValues || row.newValues) {
               <button mat-icon-button
                       (click)="toggleRow(row); $event.stopPropagation()"
-                      [title]="expandedRow === row ? 'Collapse' : 'Show diff'">
+                      [matTooltip]="expandedRow === row ? 'Hide changes' : 'Show changes'"
+                      [attr.aria-label]="expandedRow === row ? 'Hide changes' : 'Show changes'">
                 <mat-icon>{{ expandedRow === row ? 'expand_less' : 'expand_more' }}</mat-icon>
               </button>
             }
