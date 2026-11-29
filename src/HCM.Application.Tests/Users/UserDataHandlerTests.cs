@@ -107,6 +107,17 @@ public class UserDataHandlerTests
         result.LastLoginAt.Should().Be(newest);
     }
 
+    [Fact]
+    public async Task GetUserByIdAsync_WhenNeverSignedIn_ReturnsNullLastLogin()
+    {
+        await using var db = await NewDbAsync();
+        var user = await AddUserAsync(db, "newbie", [RoleNames.Clinician]);
+
+        var result = await new UserDataHandler(db).GetUserByIdAsync(user.Id);
+
+        result.LastLoginAt.Should().BeNull();
+    }
+
     // ===== Create and update =====
 
     [Fact]

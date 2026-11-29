@@ -13,7 +13,7 @@ import { AdminDashboardComponent } from './admin/admin-dashboard.component';
     <app-admin-dashboard       *ngIf="role === 'Admin'"></app-admin-dashboard>
     <app-supervisor-dashboard  *ngIf="role === 'Supervisor'"></app-supervisor-dashboard>
     <app-coordinator-dashboard *ngIf="role === 'CareCoordinator' || role === 'Clinician' || role === 'ReadOnly'"></app-coordinator-dashboard>
-    <div *ngIf="!role" style="padding:32px;color:#555">Loading dashboard...</div>
+    <div *ngIf="!role" style="padding:32px;color:var(--hc-ink-2)">Loading dashboard...</div>
   `
 })
 export class DashboardComponent {

@@ -1,19 +1,20 @@
-<div class="page-header">
-  <h1>Appointments</h1>
-  <button mat-flat-button color="primary" *ngIf="canSchedule" routerLink="new">
-    <mat-icon>add</mat-icon> Schedule Appointment
-  </button>
-</div>
+<div class="page">
+<header class="page-header">
+  <div>
+    <h1>Appointments</h1>
+    <p>{{ totalCount }} {{ totalCount === 1 ? 'appointment' : 'appointments' }}</p>
+  </div>
+  <div class="actions">
+    <button mat-flat-button *ngIf="canSchedule" routerLink="new"><mat-icon>add</mat-icon>Schedule appointment</button>
+  </div>
+</header>
 
-<!-- Status filter -->
-<div class="filters">
-  <mat-form-field appearance="outline" class="status-filter">
-    <mat-label>Status</mat-label>
-    <mat-select [formControl]="statusFilter">
-      <mat-option value="">All statuses</mat-option>
-      <mat-option *ngFor="let s of statuses" [value]="s">{{ s }}</mat-option>
-    </mat-select>
-  </mat-form-field>
+<section class="panel">
+<div class="toolbar">
+  <mat-select class="toolbar-select" [formControl]="statusFilter" aria-label="Filter by status">
+    <mat-option value="">All statuses</mat-option>
+    <mat-option *ngFor="let s of statuses" [value]="s">{{ s }}</mat-option>
+  </mat-select>
 </div>
 
 <!-- Appointments table -->
@@ -69,8 +70,8 @@
     (click)="router.navigate(['/appointments', row.id])"></tr>
 </table>
 
-<div *ngIf="appointments.length === 0 && !loading" class="empty">
-  No appointments found.
+<div *ngIf="appointments.length === 0 && !loading" class="empty-state">
+  No appointments match this filter.
 </div>
 
 <mat-paginator
@@ -79,3 +80,5 @@
   [pageSizeOptions]="[10, 20, 50]"
   (page)="onPage($event)">
 </mat-paginator>
+</section>
+</div>

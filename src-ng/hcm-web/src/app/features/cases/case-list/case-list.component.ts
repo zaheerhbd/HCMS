@@ -13,6 +13,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { CaseService } from '../services/case.service';
 import { CaseListItemDto } from '../../../core/models/case.models';
 import { StatusBadgeComponent } from '../../../shared/status-badge/status-badge.component';
+import { caseBandClass } from '../../../shared/case-band';
 import { AuthService } from '../../../core/services/auth.service';
 
 const STATUSES = ['Open', 'InProgress', 'OnHold', 'Closed', 'Reopened'];
@@ -45,6 +46,7 @@ export class CaseListComponent implements OnInit {
   loading = false;
   statuses = STATUSES;
   statusFilter = new FormControl('');
+  readonly bandClass = caseBandClass;
   columns = ['caseNumber', 'caseTypeName', 'currentStatus', 'assignedToUserName', 'openedAt'];
 
   get canCreate(): boolean {

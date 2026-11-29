@@ -1,10 +1,10 @@
 .breadcrumb {
   margin-bottom: 12px;
   font-size: 14px;
-  color: #757575;
+  color: var(--hc-ink-3);
 
   a {
-    color: #1976d2;
+    color: var(--hc-teal);
     text-decoration: none;
   }
 }
@@ -39,6 +39,6 @@
 
 h3 {
   margin: 20px 0 8px;
-  color: #424242;
+  color: var(--hc-ink);
   font-size: 16px;
 }

@@ -75,7 +75,7 @@ public class UserDataHandler : IUserDataHandler
             TotalCount = total,
             Page = page,
             PageSize = pageSize,
-            Items = items.Select(u => MapToDto(u, lastLogins.GetValueOrDefault(u.Id))).ToList()
+            Items = items.Select(u => MapToDto(u, LastLoginOrNull(lastLogins, u.Id))).ToList()
         };
     }
 
@@ -84,7 +84,7 @@ public class UserDataHandler : IUserDataHandler
     {
         var user = await LoadUserAsync(id, ct);
         var lastLogins = await GetLastLoginTimesAsync([id], ct);
-        return MapToDto(user, lastLogins.GetValueOrDefault(id));
+        return MapToDto(user, LastLoginOrNull(lastLogins, id));
     }
 
     // ===== Commands =====
@@ -262,6 +262,10 @@ public class UserDataHandler : IUserDataHandler
 
         return rows.ToDictionary(r => r.UserId, r => r.Last);
     }
+
+    // Null when the user has never signed in (avoids DateTime.MinValue from GetValueOrDefault)
+    private static DateTime? LastLoginOrNull(Dictionary<Guid, DateTime> lastLogins, Guid userId) =>
+        lastLogins.TryGetValue(userId, out var last) ? last : null;
 
     // Counts active Admins other than the given user
     private Task<int> CountOtherActiveAdminsAsync(Guid excludedUserId, CancellationToken ct) =>
