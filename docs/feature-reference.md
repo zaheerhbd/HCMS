@@ -22,7 +22,7 @@
 | 9 | Dashboard & Reports | 6 | Complete | FR-36 – FR-39 |
 | 10 | Audit & Compliance | 7 | Complete | FR-40 – FR-42 |
 | 11 | Notifications | 7 | Complete | FR-43 – FR-45 |
-| 12 | Administration (User Mgmt) | 2 | In Progress | (Admin endpoints) |
+| 12 | Administration (User Mgmt) | 2 | Complete | (Admin endpoints + Users and roles screen) |
 | 13 | FHIR Integration | 5 + 9 | Complete | FR-46 – FR-58 (FR-53/54 withdrawn) |
 
 ---
@@ -380,28 +380,33 @@ Cancelled → (terminal)
 
 ## 12. Administration — User Management
 
-**Phase:** 2 | **Status:** In Progress (Backend complete — `UsersController` + `UserDataHandler`; Admin UI not started)
+**Phase:** 2 (UI added 2026-11-29, branch `feature/ui-refresh`) | **Status:** Complete
 
 ### Features
-- Admin-only: view all users, create users, assign roles, activate/deactivate.
-- Deactivated users cannot log in (`IsActive = false`).
-- Role changes are immediate (access tokens expire naturally within 60 min; no token invalidation on role change in Phase 1).
+- Admin-only screen **Administration › Users and roles** (`/admin/users`): search by name/username/email, filter by role and status (active / locked / deactivated), paged list with last sign-in.
+- Add and edit in a side drawer (username is immutable); role checkboxes with descriptions; at least one role per user.
+- Row actions: reset password (temporary password, unlocks and revokes refresh tokens), unlock, deactivate / reactivate with confirmation.
+- Server-side safeguards: no self-deactivation, no removing your own Admin role, always at least one active Admin.
+- Deactivated users cannot log in (`IsActive = false`); their refresh tokens are revoked. Users are never hard-deleted.
+- Last sign-in = newest refresh token `CreatedAt` (tokens are only issued at login). Audit log stores `PasswordHash` as `[redacted]`.
 
 ### API Endpoints
 | Method | Route | Role Required | Description |
 |---|---|---|---|
-| GET | `/api/users` | Admin | Paginated user list with filters |
-| GET | `/api/users/{id}` | Admin | User detail |
-| POST | `/api/users` | Admin | Create user + assign roles |
-| PUT | `/api/users/{id}` | Admin | Update user info |
-| POST | `/api/users/{id}/roles` | Admin | Reassign roles |
-| PUT | `/api/users/{id}/status` | Admin | Activate or deactivate |
-| GET | `/api/users/assignable` | Coordinator+ | Users available for case/task assignment dropdowns |
+| GET | `/api/users?search=&role=&status=&page=&pageSize=` | Admin | Paged list; status = active, locked or inactive |
+| GET | `/api/users/{id}` | Admin | User detail incl. `isLockedOut`, `lastLoginAt` |
+| POST | `/api/users` | Admin | Create user + roles (≥1) |
+| PUT | `/api/users/{id}` | Admin | Update name and email |
+| POST | `/api/users/{id}/roles` | Admin | Replace roles (own-Admin and last-Admin guards) |
+| PUT | `/api/users/{id}/status` | Admin | Activate or deactivate (self and last-Admin guards) |
+| POST | `/api/users/{id}/unlock` | Admin | Clear lockout and failed attempts |
+| POST | `/api/users/{id}/reset-password` | Admin | Set a temporary password (204) |
+| GET | `/api/users/assignable` | Any signed-in role | Active users for assignment dropdowns |
 
-### Angular Components (planned — not built)
-- `UserListComponent` — table with role badges, status, last login.
-- `UserFormComponent` — create/edit with role multi-select.
-- `RoleAssignmentComponent` — role assignment.
+### Angular Components
+- `UserManagementComponent` — list, filters, row menu, confirm dialogs.
+- `UserFormDrawerComponent` — add/edit drawer with role checkboxes.
+- `ResetPasswordDialogComponent` — temporary password prompt.
 
 ---
 
