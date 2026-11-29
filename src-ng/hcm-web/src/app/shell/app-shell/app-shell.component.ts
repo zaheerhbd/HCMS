@@ -73,7 +73,7 @@ export class AppShellComponent implements OnInit {
       items: [
         { label: 'Reports', icon: 'insert_chart_outlined', route: '/reports' },
         { label: 'FHIR tools', icon: 'hub', route: '/fhir' },
-        { label: 'FHIR Connect', icon: 'monitor_heart', route: '/fhir-connect' }
+        { label: 'EHR Connect', icon: 'monitor_heart', route: '/ehr-connect' }
       ]
     },
     {
