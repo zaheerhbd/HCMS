@@ -1,6 +1,6 @@
 <div class="page-head">
   <div>
-    <h1>FHIR Challenge — Patients</h1>
+    <h1>FHIR Connect — Patients</h1>
     <p class="source">Live data from the Medblocks FHIR R4 server · nothing here is stored in HCMS</p>
   </div>
   <button *appHasRole="writerRoles" mat-flat-button color="primary" (click)="openNew()">
@@ -28,7 +28,7 @@
       <div class="list-error" role="alert">{{ listError() }} <button mat-stroked-button (click)="load()">Retry</button></div>
     }
 
-    <table class="plist" aria-label="Challenge patients">
+    <table class="plist" aria-label="FHIR Connect patients">
       <thead><tr><th>Patient</th><th>Gender</th><th>DOB · Age</th><th>NEWS2</th></tr></thead>
       <tbody>
         @if (loading()) {

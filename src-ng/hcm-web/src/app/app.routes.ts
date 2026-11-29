@@ -51,10 +51,12 @@ export const routes: Routes = [
           import('./features/fhir/fhir.routes').then(m => m.FHIR_ROUTES)
       },
       {
-        path: 'challenge',
+        path: 'fhir-connect',
         loadChildren: () =>
           import('./features/challenge/challenge.routes').then(m => m.CHALLENGE_ROUTES)
       },
+      // Old address from before the rename to FHIR Connect; /challenge/patients?id=… keeps working too
+      { path: 'challenge', redirectTo: 'fhir-connect' },
       {
         path: 'admin',
         canActivate: [roleGuard],

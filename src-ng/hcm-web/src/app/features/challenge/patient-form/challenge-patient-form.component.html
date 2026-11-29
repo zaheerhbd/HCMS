@@ -1,7 +1,7 @@
 <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <header class="drawer-head">
     <h2>{{ patient() ? 'Edit patient' : 'New patient' }}</h2>
-    <button mat-icon-button type="button" (click)="cancelled.emit()" aria-label="Close"><mat-icon>close</mat-icon></button>
+    <button mat-icon-button type="button" (click)="cancelled.emit()" matTooltip="Close" aria-label="Close"><mat-icon>close</mat-icon></button>
   </header>
 
   <div class="drawer-body">

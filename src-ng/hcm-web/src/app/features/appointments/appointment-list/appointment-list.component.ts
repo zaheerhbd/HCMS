@@ -4,6 +4,7 @@ import { RouterLink, Router } from '@angular/router';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -27,7 +28,7 @@ const STATUS_COLORS: Record<string, string> = {
 @Component({
   selector: 'app-appointment-list',
   standalone: true,
-  imports: [
+  imports: [MatTooltipModule,
     CommonModule,
     RouterLink,
     ReactiveFormsModule,

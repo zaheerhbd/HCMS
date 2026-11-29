@@ -8,6 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -21,7 +22,7 @@ import { AuditLogDto, AuditLogListDto } from '../../../core/models/notification.
 @Component({
   selector: 'app-audit-log',
   standalone: true,
-  imports: [
+  imports: [MatTooltipModule,
     CommonModule,
     ReactiveFormsModule,
     MatTableModule,

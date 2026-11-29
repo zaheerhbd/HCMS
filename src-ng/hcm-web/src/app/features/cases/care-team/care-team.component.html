@@ -52,7 +52,8 @@
   <ng-container matColumnDef="actions">
     <th mat-header-cell *matHeaderCellDef></th>
     <td mat-cell *matCellDef="let m">
-      <button mat-icon-button color="warn" (click)="removeMember(m)" *ngIf="canManage && m.isActive">
+      <button mat-icon-button color="warn" (click)="removeMember(m)" *ngIf="canManage && m.isActive"
+              matTooltip="Remove from care team" aria-label="Remove from care team">
         <mat-icon>person_remove</mat-icon>
       </button>
     </td>

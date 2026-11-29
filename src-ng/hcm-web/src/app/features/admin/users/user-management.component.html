@@ -85,7 +85,7 @@
                   <button mat-icon-button (click)="openEdit(user)" [attr.aria-label]="'Edit ' + user.fullName" matTooltip="Edit">
                     <mat-icon>edit</mat-icon>
                   </button>
-                  <button mat-icon-button [matMenuTriggerFor]="rowMenu" [attr.aria-label]="'More actions for ' + user.fullName">
+                  <button mat-icon-button [matMenuTriggerFor]="rowMenu" matTooltip="More actions" [attr.aria-label]="'More actions for ' + user.fullName">
                     <mat-icon>more_vert</mat-icon>
                   </button>
                   <mat-menu #rowMenu="matMenu" xPosition="before">

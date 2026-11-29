@@ -1,7 +1,7 @@
 <form class="drawer" [formGroup]="form" (ngSubmit)="save()" novalidate>
   <header class="drawer-head">
     <h2 mat-dialog-title>{{ isEdit ? 'Edit ' + data.user!.fullName : 'Add user' }}</h2>
-    <button mat-icon-button type="button" (click)="cancel()" aria-label="Close"><mat-icon>close</mat-icon></button>
+    <button mat-icon-button type="button" (click)="cancel()" matTooltip="Close" aria-label="Close"><mat-icon>close</mat-icon></button>
   </header>
 
   <div class="drawer-body">

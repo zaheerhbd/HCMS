@@ -45,7 +45,7 @@
   <mat-sidenav-content class="main">
     <header class="topbar">
       @if (isCompact()) {
-        <button mat-icon-button (click)="navOpen.set(true)" aria-label="Open menu"><mat-icon>menu</mat-icon></button>
+        <button mat-icon-button (click)="navOpen.set(true)" matTooltip="Open menu" aria-label="Open menu"><mat-icon>menu</mat-icon></button>
       }
       <div class="crumbs">
         @if (breadcrumb().group) { <span>{{ breadcrumb().group }}</span><span class="sep">›</span> }

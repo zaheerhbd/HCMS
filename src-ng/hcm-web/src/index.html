@@ -11,7 +11,7 @@
     // Apply the saved theme before Angular boots so the page never flashes the wrong colours
     (function () {
       var saved = localStorage.getItem('hcms-theme');
-      var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var dark = saved === 'dark';   // light is the default until the user picks dark
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     })();
   </script>

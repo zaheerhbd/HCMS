@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
@@ -12,7 +13,7 @@ import { NotificationDto } from '../../models/notification.models';
 @Component({
   selector: 'app-notification-bell',
   standalone: true,
-  imports: [
+  imports: [MatTooltipModule,
     CommonModule,
     MatIconModule,
     MatButtonModule,
