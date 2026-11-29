@@ -17,11 +17,11 @@ import { UserService, AssignableUser } from '../../../core/services/user.service
 
 // Colour map for the inline status dropdown text colour
 const STATUS_COLORS: Record<string, string> = {
-  Todo: '#9e9e9e',
-  InProgress: '#1976d2',
-  Blocked: '#f44336',
-  Done: '#388e3c',
-  Cancelled: '#757575'
+  Todo: 'var(--hc-ink-3)',
+  InProgress: 'var(--hc-teal)',
+  Blocked: 'var(--hc-crit)',
+  Done: 'var(--hc-ok)',
+  Cancelled: 'var(--hc-ink-3)'
 };
 
 @Component({
@@ -127,7 +127,7 @@ export class CaseTasksComponent implements OnInit {
   }
 
   statusColor(status: string): string {
-    return STATUS_COLORS[status] ?? '#757575';
+    return STATUS_COLORS[status] ?? 'var(--hc-ink-3)';
   }
 
   isOverdue(task: TaskDto): boolean {

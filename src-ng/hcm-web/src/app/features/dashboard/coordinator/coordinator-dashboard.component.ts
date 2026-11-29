@@ -1,3 +1,4 @@
+import { applyChartTheme, chartSeriesColors, themeColor } from '../../../core/theme/theme-color';
 import { Component, OnInit, ElementRef, ViewChild, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -46,10 +47,11 @@ export class CoordinatorDashboardComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void { this.chart?.destroy(); }
 
   private buildChart(): void {
+    applyChartTheme();
     if (!this.donutCanvas || !this.data?.casesByStatus.length) return;
     const labels = this.data.casesByStatus.map(s => s.status);
     const values = this.data.casesByStatus.map(s => s.count);
-    const colors = ['#1565c0','#2e7d32','#e65100','#6a1b9a','#c62828','#00695c','#455a64'];
+    const colors = chartSeriesColors();
 
     this.chart = new Chart(this.donutCanvas.nativeElement, {
       type: 'doughnut',
@@ -66,7 +68,7 @@ export class CoordinatorDashboardComponent implements OnInit, OnDestroy {
   }
 
   priorityClass(p: string): string {
-    return p === 'High' ? 'chip-red' : p === 'Medium' ? 'chip-orange' : 'chip-gray';
+    return p === 'High' || p === 'Critical' ? 'crit' : p === 'Medium' ? 'warn' : '';
   }
 
   isOverdue(d: string): boolean { return new Date(d) < new Date(); }

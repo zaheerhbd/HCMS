@@ -1,13 +1,16 @@
 import { Routes } from '@angular/router';
 
 export const ADMIN_ROUTES: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'users' },
   {
-    path: '',
+    path: 'users',
+    title: 'Users and roles · HCMS',
     loadComponent: () =>
-      import('./admin.component').then(m => m.AdminComponent)
+      import('./users/user-management.component').then(m => m.UserManagementComponent)
   },
   {
     path: 'audit',
+    title: 'Audit log · HCMS',
     loadComponent: () =>
       import('./audit-log/audit-log.component').then(m => m.AuditLogComponent)
   }

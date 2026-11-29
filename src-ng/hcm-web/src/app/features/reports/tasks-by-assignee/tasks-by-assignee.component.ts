@@ -1,3 +1,4 @@
+import { applyChartTheme, chartSeriesColors, themeColor } from '../../../core/theme/theme-color';
 import { Component, OnInit, ViewChild, ElementRef, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -38,16 +39,17 @@ export class TasksByAssigneeComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void { this.chart?.destroy(); }
 
   private buildChart(): void {
+    applyChartTheme();
     if (!this.stackedCanvas || !this.report?.rows.length) return;
     this.chart = new Chart(this.stackedCanvas.nativeElement, {
       type: 'bar',
       data: {
         labels: this.report.rows.map(r => r.userName),
         datasets: [
-          { label: 'Done',        data: this.report.rows.map(r => r.doneTasks),       backgroundColor: '#2e7d32' },
-          { label: 'In Progress', data: this.report.rows.map(r => r.inProgressTasks), backgroundColor: '#1565c0' },
-          { label: 'Open',        data: this.report.rows.map(r => r.openTasks),        backgroundColor: '#90a4ae' },
-          { label: 'Overdue',     data: this.report.rows.map(r => r.overdueTasks),     backgroundColor: '#c62828' }
+          { label: 'Done',        data: this.report.rows.map(r => r.doneTasks),       backgroundColor: themeColor('--hc-ok') },
+          { label: 'In Progress', data: this.report.rows.map(r => r.inProgressTasks), backgroundColor: themeColor('--hc-teal') },
+          { label: 'Open',        data: this.report.rows.map(r => r.openTasks),        backgroundColor: themeColor('--hc-ink-3') },
+          { label: 'Overdue',     data: this.report.rows.map(r => r.overdueTasks),     backgroundColor: themeColor('--hc-crit') }
         ]
       },
       options: {

@@ -13,12 +13,12 @@
   margin-bottom: 12px;
 
   &.locked {
-    background: #fafafa;
+    background: var(--hc-surface-2);
   }
 }
 
 .locked-badge {
-  color: #757575;
+  color: var(--hc-ink-3);
   font-size: 12px;
   margin-left: 8px;
 }
@@ -29,7 +29,7 @@
 }
 
 .empty {
-  color: #757575;
+  color: var(--hc-ink-3);
   text-align: center;
   padding: 20px;
 }

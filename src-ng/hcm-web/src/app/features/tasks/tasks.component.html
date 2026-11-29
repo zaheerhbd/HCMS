@@ -1,6 +1,7 @@
+<div class="page">
 <div class="page-header">
   <div class="header-left">
-    <h1>My Tasks</h1>
+    <h1>My tasks</h1>
     <span class="overdue-chip" *ngIf="overdueCount > 0">{{ overdueCount }} overdue</span>
   </div>
   <button mat-icon-button (click)="load()" matTooltip="Refresh" [disabled]="loading">
@@ -8,7 +9,7 @@
   </button>
 </div>
 
-<div *ngIf="loading" class="spinner-wrap">
+<div *ngIf="loading" class="loading-row">
   <mat-spinner diameter="40"></mat-spinner>
 </div>
 
@@ -67,4 +68,5 @@
 <div *ngIf="!loading && tasks.length === 0" class="empty-state">
   <mat-icon class="empty-icon">task_alt</mat-icon>
   <p>No active tasks assigned to you.</p>
+</div>
 </div>

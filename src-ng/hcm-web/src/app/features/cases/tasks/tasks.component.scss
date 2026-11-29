@@ -29,7 +29,7 @@
 
 .task-assignee {
   font-size: 12px;
-  color: #757575;
+  color: var(--hc-ink-3);
 }
 
 .priority-badge {
@@ -39,21 +39,21 @@
   font-weight: 500;
 }
 
-.priority-low      { background: #e8f5e9; color: #2e7d32; }
-.priority-medium   { background: #fff3e0; color: #e65100; }
-.priority-high     { background: #fce4ec; color: #c62828; }
-.priority-critical { background: #b71c1c; color: white; }
+.priority-low      { background: var(--hc-ok-soft); color: var(--hc-ok); }
+.priority-medium   { background: var(--hc-warn-soft); color: var(--hc-risk); }
+.priority-high     { background: var(--hc-crit-soft); color: var(--hc-crit); }
+.priority-critical { background: var(--hc-crit); color: white; }
 
 .status-select {
   font-size: 13px;
 }
 
 .muted {
-  color: #bdbdbd;
+  color: var(--hc-line-strong);
 }
 
 .overdue {
-  color: #f44336;
+  color: var(--hc-crit);
   font-weight: 500;
 }
 
@@ -62,7 +62,7 @@
 }
 
 .empty {
-  color: #757575;
+  color: var(--hc-ink-3);
   text-align: center;
   padding: 20px;
 }

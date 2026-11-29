@@ -1,0 +1,137 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Users and roles</h1>
+      <p>Who can sign in to HCMS and what each person can do.</p>
+    </div>
+    <div class="actions">
+      <button mat-flat-button (click)="openAdd()"><mat-icon>person_add</mat-icon>Add user</button>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="toolbar">
+      <label class="filter-search">
+        <mat-icon>search</mat-icon>
+        <input type="search" [formControl]="searchControl" placeholder="Name, username or email" aria-label="Search users">
+      </label>
+
+      <mat-select class="filter-role" [formControl]="roleControl" aria-label="Filter by role">
+        <mat-option value="">All roles</mat-option>
+        @for (role of roles; track role.name) {
+          <mat-option [value]="role.name">{{ role.label }}</mat-option>
+        }
+      </mat-select>
+
+      <mat-button-toggle-group [formControl]="statusControl" aria-label="Filter by status" hideSingleSelectionIndicator>
+        <mat-button-toggle value="">All</mat-button-toggle>
+        <mat-button-toggle value="active">Active</mat-button-toggle>
+        <mat-button-toggle value="locked">Locked</mat-button-toggle>
+        <mat-button-toggle value="inactive">Deactivated</mat-button-toggle>
+      </mat-button-toggle-group>
+
+      <span class="end">{{ totalCount() }} {{ totalCount() === 1 ? 'user' : 'users' }}</span>
+    </div>
+
+    @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
+
+    @if (loadError()) {
+      <div class="empty-state" role="alert">
+        <p>{{ loadError() }}</p>
+        <button mat-stroked-button (click)="load()">Try again</button>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="users">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col" class="hide-sm">Username</th>
+              <th scope="col">Roles</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="hide-sm">Last sign-in</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.id) {
+              <tr>
+                <td>
+                  <div class="person">
+                    <span class="avatar" aria-hidden="true">{{ initialsOf(user.firstName, user.lastName, user.username) }}</span>
+                    <div>
+                      <b>{{ user.fullName }}@if (isSelf(user)) {<span class="you">You</span>}</b>
+                      <small>{{ user.email }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td class="hide-sm">{{ user.username }}</td>
+                <td>
+                  @for (role of user.roles; track role) {
+                    <span [class]="'chip ' + roleInfo(role).chipClass">{{ roleInfo(role).label }}</span>
+                  }
+                </td>
+                <td>
+                  @if (!user.isActive) {
+                    <span class="status-dot off">Deactivated</span>
+                  } @else if (user.isLockedOut) {
+                    <span class="status-dot warn">Locked</span>
+                  } @else {
+                    <span class="status-dot ok">Active</span>
+                  }
+                </td>
+                <td class="hide-sm muted">{{ describeLastLogin(user.lastLoginAt) }}</td>
+                <td class="row-actions">
+                  <button mat-icon-button (click)="openEdit(user)" [attr.aria-label]="'Edit ' + user.fullName" matTooltip="Edit">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button mat-icon-button [matMenuTriggerFor]="rowMenu" [attr.aria-label]="'More actions for ' + user.fullName">
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                  <mat-menu #rowMenu="matMenu" xPosition="before">
+                    <button mat-menu-item (click)="openEdit(user)"><mat-icon>edit</mat-icon>Edit details and roles</button>
+                    <button mat-menu-item (click)="resetPassword(user)"><mat-icon>key</mat-icon>Reset password</button>
+                    @if (user.isLockedOut) {
+                      <button mat-menu-item (click)="unlock(user)"><mat-icon>lock_open</mat-icon>Unlock account</button>
+                    }
+                    <hr class="menu-divider">
+                    @if (user.isActive) {
+                      @if (isSelf(user)) {
+                        <button mat-menu-item disabled><mat-icon>person_off</mat-icon>You can't deactivate yourself</button>
+                      } @else {
+                        <button mat-menu-item class="danger" (click)="deactivate(user)"><mat-icon>person_off</mat-icon>Deactivate</button>
+                      }
+                    } @else {
+                      <button mat-menu-item (click)="reactivate(user)"><mat-icon>person</mat-icon>Reactivate</button>
+                    }
+                  </mat-menu>
+                </td>
+              </tr>
+            } @empty {
+              @if (!loading()) {
+                <tr>
+                  <td colspan="6" class="empty-state">
+                    @if (hasFilters) {
+                      No users match these filters.
+                      <button mat-button (click)="clearFilters()">Clear filters</button>
+                    } @else {
+                      No users yet. Add the first person with <b>Add user</b>.
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <mat-paginator
+        [length]="totalCount()"
+        [pageIndex]="page() - 1"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[20, 50, 100]"
+        (page)="onPage($event)"
+        aria-label="Users pages" />
+    }
+  </section>
+</div>

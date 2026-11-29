@@ -1,4 +1,438 @@
-/* You can add global styles to this file, and also import other style files */
+// =====================================================================
+// HCMS global theme
+// - Angular Material 3 theme driven by our own palette (replaces the
+//   prebuilt azure-blue theme).
+// - Design tokens (--hc-*) used by every component. Light and dark values
+//   switch on <html data-theme="dark"> via ThemeService.
+// - Shared building blocks: page header, panel, data table, wristband ID
+//   (.band), role chip, status dot.
+// =====================================================================
+@use '@angular/material' as mat;
 
+// ----- Material theme -------------------------------------------------
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (
+      primary: mat.$cyan-palette,
+      tertiary: mat.$orange-palette,
+      theme-type: color-scheme,
+    ),
+    typography: (
+      plain-family: ('IBM Plex Sans', 'Segoe UI', system-ui, sans-serif),
+      brand-family: ('IBM Plex Sans', 'Segoe UI', system-ui, sans-serif),
+      bold-weight: 600,
+      medium-weight: 500,
+      regular-weight: 400,
+    ),
+    density: -1,
+  ));
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+// ----- Design tokens --------------------------------------------------
+// light-dark(light, dark) picks a value based on the active color-scheme.
+:root {
+  --hc-canvas: light-dark(#edf1f0, #0e1618);
+  --hc-surface: light-dark(#ffffff, #152124);
+  --hc-surface-2: light-dark(#f5f8f7, #1a292d);
+  --hc-line: light-dark(#d9e1df, #263a3e);
+  --hc-line-strong: light-dark(#bfcbc8, #354d52);
+
+  --hc-ink: light-dark(#17262b, #e3ecea);
+  --hc-ink-2: light-dark(#4a5c61, #a9bbb8);
+  --hc-ink-3: light-dark(#768689, #7e9391);
+
+  --hc-rail: light-dark(#17262b, #0a1113);
+  --hc-rail-ink: #b5c6c3;
+  --hc-rail-active: #5ec4b6;
+
+  --hc-teal: light-dark(#0e6e66, #3fb3a5);
+  --hc-teal-hover: light-dark(#0a5852, #5ec4b6);
+  --hc-teal-soft: light-dark(#dcefec, #16393a);
+  --hc-on-teal: light-dark(#ffffff, #062320);
+
+  --hc-ok: light-dark(#2e7d4f, #5cc08a);
+  --hc-ok-soft: light-dark(#e1f1e7, #173326);
+  --hc-warn: light-dark(#b7791f, #e3ae57);
+  --hc-warn-soft: light-dark(#fbf0db, #3a2e16);
+  --hc-risk: light-dark(#c2410c, #f08a5d);
+  --hc-risk-soft: light-dark(#fce7dc, #3d2418);
+  --hc-crit: light-dark(#b42318, #f2766b);
+  --hc-crit-soft: light-dark(#fbe1de, #3f1f1c);
+  --hc-violet: light-dark(#6b3fa0, #b597e0);
+  --hc-violet-soft: light-dark(#efe7f8, #2c2140);
+  --hc-muted-soft: light-dark(#e7eceb, #223336);
+
+  --hc-r-chip: 4px;
+  --hc-r-ctl: 8px;
+  --hc-r-panel: 12px;
+  --hc-shadow-overlay: 0 18px 48px rgba(16, 32, 36, .22), 0 2px 6px rgba(16, 32, 36, .12);
+
+  // Point Material's system colours at our palette so buttons, inputs,
+  // tabs and focus rings use the same teal and surfaces.
+  --mat-sys-primary: var(--hc-teal);
+  --mat-sys-on-primary: var(--hc-on-teal);
+  --mat-sys-primary-container: var(--hc-teal-soft);
+  --mat-sys-on-primary-container: var(--hc-ink);
+  --mat-sys-error: var(--hc-crit);
+  --mat-sys-surface: var(--hc-surface);
+  --mat-sys-surface-container-lowest: var(--hc-surface);
+  --mat-sys-surface-container-low: var(--hc-surface);
+  --mat-sys-surface-container: var(--hc-surface);
+  --mat-sys-surface-container-high: var(--hc-surface);
+  --mat-sys-surface-container-highest: var(--hc-surface-2);
+  --mat-sys-on-surface: var(--hc-ink);
+  --mat-sys-on-surface-variant: var(--hc-ink-2);
+  --mat-sys-outline: var(--hc-line-strong);
+  --mat-sys-outline-variant: var(--hc-line);
+}
+
+// ----- Base -----------------------------------------------------------
 html, body { height: 100%; }
-body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+
+body {
+  margin: 0;
+  font: 400 14px/1.5 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  color: var(--hc-ink);
+  background: var(--hc-canvas);
+  font-variant-numeric: tabular-nums;   // dates, IDs and counts line up in columns
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--hc-teal); }
+
+:focus-visible { outline: 2px solid var(--hc-teal); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+// Material Icons ligature font (self-hosted via @fontsource, no CDN)
+.material-icons {
+  font-family: 'Material Icons';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
+
+// ----- Page layout ----------------------------------------------------
+// Every screen: <div class="page"> <header class="page-header">…</header> … </div>
+.page { max-width: 1240px; margin: 0 auto; }
+
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+
+  h1 { font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+  p { margin: 4px 0 0; color: var(--hc-ink-2); }
+  .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+}
+
+// A bordered white surface. Panels replace stacked cards with shadows.
+.panel {
+  background: var(--hc-surface);
+  border: 1px solid var(--hc-line);
+  border-radius: var(--hc-r-panel);
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--hc-line);
+
+  h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .sub { color: var(--hc-ink-3); font-size: 13px; }
+  .end { margin-left: auto; }
+}
+
+.panel-body { padding: 18px; }
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--hc-line);
+
+  .end { margin-left: auto; color: var(--hc-ink-3); font-size: 13px; }
+}
+
+.empty-state { padding: 40px 18px; text-align: center; color: var(--hc-ink-2); }
+
+.muted { color: var(--hc-ink-3); }
+
+// ----- Wristband IDs --------------------------------------------------
+// MRN and case numbers. The coloured left edge shows status at a glance.
+.band {
+  --band: var(--hc-line-strong);
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px 0 11px;
+  border-radius: var(--hc-r-chip);
+  background: var(--hc-surface-2);
+  border: 1px solid var(--hc-line);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--hc-ink);
+  white-space: nowrap;
+  position: relative;
+  text-decoration: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    border-radius: var(--hc-r-chip) 0 0 var(--hc-r-chip);
+    background: var(--band);
+  }
+
+  &.open { --band: var(--hc-teal); }
+  &.pending { --band: var(--hc-warn); }
+  &.escalated { --band: var(--hc-crit); }
+  &.closed { --band: var(--hc-ink-3); }
+}
+
+a.band:hover { border-color: var(--hc-teal); }
+
+// ----- Chips and status ----------------------------------------------
+.chip {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  padding: 0 8px;
+  border-radius: var(--hc-r-chip);
+  background: var(--hc-muted-soft);
+  color: var(--hc-ink-2);
+  margin: 1px 4px 1px 0;
+  white-space: nowrap;
+
+  &.teal { background: var(--hc-teal-soft); color: var(--hc-teal); }
+  &.ok { background: var(--hc-ok-soft); color: var(--hc-ok); }
+  &.warn { background: var(--hc-warn-soft); color: var(--hc-warn); }
+  &.risk { background: var(--hc-risk-soft); color: var(--hc-risk); }
+  &.crit { background: var(--hc-crit-soft); color: var(--hc-crit); }
+  &.violet { background: var(--hc-violet-soft); color: var(--hc-violet); }
+}
+
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+
+  &::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  &.ok { color: var(--hc-ok); }
+  &.off { color: var(--hc-ink-3); }
+  &.warn { color: var(--hc-warn); }
+  &.crit { color: var(--hc-crit); }
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--hc-teal-soft);
+  color: var(--hc-teal);
+}
+
+// ----- Stat strip (dashboards) ---------------------------------------
+// One bordered strip divided into cells, instead of a row of identical cards.
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  background: var(--hc-surface);
+  border: 1px solid var(--hc-line);
+  border-radius: var(--hc-r-panel);
+  margin-bottom: 20px;
+  overflow: hidden;
+
+  > .stat { padding: 16px 20px; border-left: 1px solid var(--hc-line); margin-left: -1px; }
+  .value { font-size: 28px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; }
+  .label { color: var(--hc-ink-2); font-size: 13px; }
+  .note { font-size: 12.5px; color: var(--hc-ink-3); margin-top: 4px; }
+  .note.alert, .value.alert { color: var(--hc-crit); }
+}
+
+// ----- Material component refinements --------------------------------
+// Cards become flat bordered panels.
+.mat-mdc-card {
+  --mat-card-elevated-container-elevation: none;
+  --mat-card-elevated-container-color: var(--hc-surface);
+  --mat-card-elevated-container-shape: var(--hc-r-panel);
+  --mat-card-outlined-container-color: var(--hc-surface);
+  --mat-card-outlined-outline-color: var(--hc-line);
+  --mat-card-outlined-container-shape: var(--hc-r-panel);
+  border: 1px solid var(--hc-line);
+  box-shadow: none !important;
+}
+
+// Tables: quiet header, hairline rows, hover tint.
+.mat-mdc-table {
+  --mat-table-background-color: var(--hc-surface);
+  --mat-table-header-headline-color: var(--hc-ink-3);
+  --mat-table-header-headline-size: 12.5px;
+  --mat-table-header-headline-weight: 500;
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 52px;
+  --mat-table-row-item-outline-color: var(--hc-line);
+  --mat-table-row-item-label-text-color: var(--hc-ink);
+  width: 100%;
+
+  .mat-mdc-header-row { background: var(--hc-surface-2); }
+  .mat-mdc-row:hover .mat-mdc-cell { background: var(--hc-surface-2); }
+  .mat-mdc-row.clickable { cursor: pointer; }
+}
+
+.mat-mdc-paginator {
+  --mat-paginator-container-background-color: var(--hc-surface);
+  border-top: 1px solid var(--hc-line);
+}
+
+// Buttons: 8px corners and medium weight everywhere.
+.mat-mdc-button-base {
+  --mdc-filled-button-container-shape: var(--hc-r-ctl);
+  --mdc-outlined-button-container-shape: var(--hc-r-ctl);
+  --mdc-protected-button-container-shape: var(--hc-r-ctl);
+  --mdc-text-button-container-shape: var(--hc-r-ctl);
+  --mat-filled-button-container-shape: var(--hc-r-ctl);
+  --mat-outlined-button-container-shape: var(--hc-r-ctl);
+  --mat-protected-button-container-shape: var(--hc-r-ctl);
+  --mat-text-button-container-shape: var(--hc-r-ctl);
+  --mdc-outlined-button-outline-color: var(--hc-line-strong);
+  --mat-outlined-button-outline-color: var(--hc-line-strong);
+  --mat-protected-button-container-elevation-shadow: none;
+}
+
+// Form fields: outlined, 8px corners.
+.mat-mdc-form-field {
+  --mdc-outlined-text-field-container-shape: var(--hc-r-ctl);
+  --mat-form-field-outlined-container-shape: var(--hc-r-ctl);
+  --mdc-outlined-text-field-outline-color: var(--hc-line-strong);
+  --mat-form-field-outlined-outline-color: var(--hc-line-strong);
+}
+
+// Dialogs, menus and snackbars float, so they get the overlay shadow.
+.mat-mdc-dialog-container {
+  --mdc-dialog-container-shape: var(--hc-r-panel);
+  --mat-dialog-container-shape: var(--hc-r-panel);
+  --mdc-dialog-container-color: var(--hc-surface);
+  --mat-dialog-container-color: var(--hc-surface);
+}
+
+.mat-mdc-menu-panel {
+  --mat-menu-container-shape: var(--hc-r-ctl);
+  --mat-menu-container-color: var(--hc-surface);
+  border: 1px solid var(--hc-line);
+}
+
+.mat-mdc-snack-bar-container {
+  --mdc-snackbar-container-color: var(--hc-ink);
+  --mat-snack-bar-container-color: var(--hc-ink);
+  --mdc-snackbar-supporting-text-color: var(--hc-surface);
+  --mat-snack-bar-supporting-text-color: var(--hc-surface);
+}
+
+.mat-mdc-tab-group {
+  --mat-tab-header-active-label-text-color: var(--hc-ink);
+  --mdc-tab-indicator-active-indicator-color: var(--hc-teal);
+  --mat-tab-header-active-indicator-color: var(--hc-teal);
+}
+
+// ----- Side drawer (forms that slide in from the right) ---------------
+.drawer-panel .mat-mdc-dialog-container {
+  --mdc-dialog-container-shape: 0;
+  --mat-dialog-container-shape: 0;
+}
+
+// ----- Inline search box (inside a panel toolbar) ---------------------
+.search-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  width: min(320px, 100%);
+  padding: 0 10px;
+  border: 1px solid var(--hc-line-strong);
+  border-radius: var(--hc-r-ctl);
+  color: var(--hc-ink-3);
+  background: var(--hc-surface);
+
+  &:focus-within { border-color: var(--hc-teal); box-shadow: 0 0 0 3px var(--hc-teal-soft); }
+  mat-icon { font-size: 20px; width: 20px; height: 20px; }
+  input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--hc-ink); }
+}
+
+// Compact select that sits in a toolbar next to the search box
+.toolbar .toolbar-select {
+  width: 180px;
+  height: 36px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--hc-line-strong);
+  border-radius: var(--hc-r-ctl);
+  background: var(--hc-surface);
+}
+
+.loading-row { display: flex; justify-content: center; padding: 40px; }
+
+@media (max-width: 720px) {
+  .hide-sm { display: none !important; }
+}
+
+// ----- Defaults for screens that place content straight inside .page ---
+// The last item in a header row (usually the actions) sits on the right.
+.page-header > :is(button, a, .actions, .header-actions):last-child:not(:first-child) { margin-left: auto; }
+.page-header h1 { margin: 0; }
+
+// A table or card placed directly in the page gets the panel look.
+.page > .mat-mdc-table,
+.page > table.mat-mdc-table {
+  border: 1px solid var(--hc-line);
+  border-radius: var(--hc-r-panel);
+  border-collapse: separate;
+  overflow: hidden;
+}
+
+.page > .mat-mdc-table + .mat-mdc-paginator {
+  margin-top: -1px;
+  border: 1px solid var(--hc-line);
+  border-radius: 0 0 var(--hc-r-panel) var(--hc-r-panel);
+}
+
+.page > .mat-mdc-card + .mat-mdc-card,
+.page > .mat-mdc-card + *:not(.page-header) { margin-top: 16px; }
+
+// Card titles inside panels/cards use the panel title size
+.mat-mdc-card-title { font-size: 15px !important; font-weight: 600 !important; }
+.mat-mdc-card-header { padding: 14px 18px 4px !important; }

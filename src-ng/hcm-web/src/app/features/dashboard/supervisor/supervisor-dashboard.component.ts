@@ -1,3 +1,4 @@
+import { applyChartTheme, chartSeriesColors, themeColor } from '../../../core/theme/theme-color';
 import { Component, OnInit, ElementRef, ViewChild, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -45,6 +46,7 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void { this.chart?.destroy(); }
 
   private buildChart(): void {
+    applyChartTheme();
     if (!this.barCanvas || !this.data?.teamCaseloads.length) return;
     const labels = this.data.teamCaseloads.map(u => u.userName);
     this.chart = new Chart(this.barCanvas.nativeElement, {
@@ -52,8 +54,8 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
       data: {
         labels,
         datasets: [
-          { label: 'Open Cases', data: this.data.teamCaseloads.map(u => u.openCases), backgroundColor: '#1565c0' },
-          { label: 'Overdue Tasks', data: this.data.teamCaseloads.map(u => u.overdueTasks), backgroundColor: '#c62828' }
+          { label: 'Open Cases', data: this.data.teamCaseloads.map(u => u.openCases), backgroundColor: themeColor('--hc-teal') },
+          { label: 'Overdue Tasks', data: this.data.teamCaseloads.map(u => u.overdueTasks), backgroundColor: themeColor('--hc-crit') }
         ]
       },
       options: {

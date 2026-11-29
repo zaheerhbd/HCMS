@@ -1,10 +1,10 @@
 .breadcrumb {
   margin-bottom: 12px;
   font-size: 14px;
-  color: #757575;
+  color: var(--hc-ink-3);
 
   a {
-    color: #1976d2;
+    color: var(--hc-teal);
     text-decoration: none;
   }
 }
@@ -43,7 +43,7 @@
 .type-label {
   margin-left: 10px;
   font-size: 14px;
-  color: #757575;
+  color: var(--hc-ink-3);
 }
 
 .meta-grid {
@@ -55,7 +55,7 @@
   label {
     display: block;
     font-size: 12px;
-    color: #757575;
+    color: var(--hc-ink-3);
   }
 }
 
@@ -65,7 +65,7 @@
 
 .preview-label {
   font-size: 12px;
-  color: #757575;
+  color: var(--hc-ink-3);
 }
 
 .detail-tabs {

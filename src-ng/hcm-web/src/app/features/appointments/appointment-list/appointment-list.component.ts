@@ -17,11 +17,11 @@ import { AuthService } from '../../../core/services/auth.service';
 
 // Colour map for status text. Backgrounds are generated in statusBg()
 const STATUS_COLORS: Record<string, string> = {
-  Scheduled: '#1976d2',
-  Confirmed: '#388e3c',
-  Completed: '#6a1b9a',
-  NoShow: '#e65100',
-  Cancelled: '#757575'
+  Scheduled: 'var(--hc-teal)',
+  Confirmed: 'var(--hc-ok)',
+  Completed: 'var(--hc-violet)',
+  NoShow: 'var(--hc-risk)',
+  Cancelled: 'var(--hc-ink-3)'
 };
 
 @Component({
@@ -95,16 +95,16 @@ export class AppointmentListComponent implements OnInit {
   // Light background tint paired with the STATUS_COLORS text colour
   statusBg(status: string): string {
     const map: Record<string, string> = {
-      Scheduled: '#e3f2fd',
-      Confirmed: '#e8f5e9',
-      Completed: '#f3e5f5',
-      NoShow: '#fff3e0',
-      Cancelled: '#f5f5f5'
+      Scheduled: 'var(--hc-teal-soft)',
+      Confirmed: 'var(--hc-ok-soft)',
+      Completed: 'var(--hc-violet-soft)',
+      NoShow: 'var(--hc-warn-soft)',
+      Cancelled: 'var(--hc-muted-soft)'
     };
-    return map[status] ?? '#f5f5f5';
+    return map[status] ?? 'var(--hc-muted-soft)';
   }
 
   statusColor(status: string): string {
-    return STATUS_COLORS[status] ?? '#757575';
+    return STATUS_COLORS[status] ?? 'var(--hc-ink-3)';
   }
 }

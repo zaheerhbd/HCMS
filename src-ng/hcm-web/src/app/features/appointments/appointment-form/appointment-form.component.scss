@@ -1,10 +1,10 @@
 .breadcrumb {
   margin-bottom: 16px;
   font-size: 14px;
-  color: #757575;
+  color: var(--hc-ink-3);
 
   a {
-    color: #1976d2;
+    color: var(--hc-teal);
     text-decoration: none;
   }
 }
@@ -33,7 +33,7 @@
 }
 
 .specialty-hint {
-  color: #757575;
+  color: var(--hc-ink-3);
 }
 
 .conflict-error {
@@ -41,6 +41,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #f44336;
+  color: var(--hc-crit);
   font-size: 14px;
 }

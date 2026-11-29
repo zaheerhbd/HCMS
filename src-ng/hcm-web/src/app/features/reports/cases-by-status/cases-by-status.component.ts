@@ -1,3 +1,4 @@
+import { applyChartTheme, chartSeriesColors, themeColor } from '../../../core/theme/theme-color';
 import { Component, OnInit, ViewChild, ElementRef, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -38,8 +39,9 @@ export class CasesByStatusComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void { this.chart?.destroy(); }
 
   private buildChart(): void {
+    applyChartTheme();
     if (!this.chartCanvas || !this.report?.rows.length) return;
-    const colors = ['#1565c0','#2e7d32','#e65100','#6a1b9a','#c62828','#00695c','#455a64'];
+    const colors = chartSeriesColors();
     this.chart = new Chart(this.chartCanvas.nativeElement, {
       type: 'doughnut',
       data: {

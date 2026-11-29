@@ -1,45 +1,69 @@
-<mat-sidenav-container class="shell-container">
+<mat-sidenav-container class="shell" [class.compact]="isCompact()">
 
-  <!-- SIDEBAR -->
-  <mat-sidenav mode="side" opened class="sidebar">
-    <div class="sidebar-brand">
-      <mat-icon>local_hospital</mat-icon>
-      <span>HCMS</span>
-    </div>
+  <!-- ===== Sidebar ===== -->
+  <mat-sidenav class="rail"
+               [mode]="isCompact() ? 'over' : 'side'"
+               [opened]="!isCompact() || navOpen()"
+               (closedStart)="navOpen.set(false)"
+               [fixedInViewport]="isCompact()">
+    <a class="brand" routerLink="/dashboard" aria-label="HCMS home">
+      <span class="brand-mark"><mat-icon>monitor_heart</mat-icon></span>
+      <span class="brand-text"><b>HCMS</b><small>Case management</small></span>
+    </a>
 
-    <mat-nav-list>
-      <a mat-list-item
-         *ngFor="let item of visibleNav"
-         [routerLink]="item.route"
-         routerLinkActive="active-link">
-        <mat-icon matListItemIcon
-          [matBadge]="item.route === '/tasks' && overdueTaskCount > 0 ? overdueTaskCount : null"
-          matBadgeColor="warn"
-          matBadgeSize="small">{{ item.icon }}</mat-icon>
-        <span matListItemTitle>{{ item.label }}</span>
-      </a>
-    </mat-nav-list>
+    <nav class="nav" aria-label="Main">
+      @for (group of visibleGroups; track group.label) {
+        <div class="nav-group">{{ group.label }}</div>
+        @for (item of group.items; track item.route) {
+          <a class="nav-link" [routerLink]="item.route" routerLinkActive="active" ariaCurrentWhenActive="page">
+            <mat-icon>{{ item.icon }}</mat-icon>
+            <span>{{ item.label }}</span>
+            @if (item.route === '/tasks' && overdueTaskCount() > 0) {
+              <span class="count" [attr.aria-label]="overdueTaskCount() + ' overdue'">{{ overdueTaskCount() }}</span>
+            }
+          </a>
+        }
+      }
+    </nav>
 
-    <div class="sidebar-footer">
-      <span class="username">{{ auth.getUsername() }}</span>
-      <button mat-icon-button (click)="auth.logout()" title="Sign out">
+    <div class="rail-foot">
+      <span class="avatar">{{ initials }}</span>
+      <span class="who"><b>{{ username }}</b><small>{{ primaryRole }}</small></span>
+      <button mat-icon-button class="rail-btn"
+              (click)="theme.toggle()"
+              [matTooltip]="theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+              [attr.aria-label]="theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
+        <mat-icon>{{ theme.mode() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
+      <button mat-icon-button class="rail-btn" (click)="auth.logout()" matTooltip="Sign out" aria-label="Sign out">
         <mat-icon>logout</mat-icon>
       </button>
     </div>
   </mat-sidenav>
 
-  <!-- MAIN CONTENT -->
-  <mat-sidenav-content class="main-content">
-    <!-- TOP BAR -->
-    <mat-toolbar color="primary" class="topbar">
-      <span class="topbar-title">Healthcare Case Management</span>
-      <span class="spacer"></span>
-      <app-notification-bell></app-notification-bell>
-    </mat-toolbar>
+  <!-- ===== Main ===== -->
+  <mat-sidenav-content class="main">
+    <header class="topbar">
+      @if (isCompact()) {
+        <button mat-icon-button (click)="navOpen.set(true)" aria-label="Open menu"><mat-icon>menu</mat-icon></button>
+      }
+      <div class="crumbs">
+        @if (breadcrumb().group) { <span>{{ breadcrumb().group }}</span><span class="sep">›</span> }
+        <b>{{ breadcrumb().page }}</b>
+      </div>
 
-    <div class="page-content">
+      <form class="search" role="search" (submit)="$event.preventDefault(); search(searchInput.value)">
+        <mat-icon>search</mat-icon>
+        <input #searchInput type="search" placeholder="Search patients by name or MRN" aria-label="Search patients by name or MRN">
+        <kbd>Ctrl K</kbd>
+      </form>
+
+      <app-notification-bell />
+    </header>
+
+    <main class="content">
       <router-outlet />
-    </div>
+    </main>
   </mat-sidenav-content>
 
 </mat-sidenav-container>
