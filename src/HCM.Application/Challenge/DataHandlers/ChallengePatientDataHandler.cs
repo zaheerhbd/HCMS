@@ -26,8 +26,6 @@ public sealed partial class ChallengePatientDataHandler : IChallengePatientDataH
     public static readonly IReadOnlySet<string> AllowedGenders = new HashSet<string> { "male", "female", "other", "unknown" };
 
     // ── Display / caching ──
-    private const int SeriesLength = 10;
-    private static readonly TimeSpan StaleAfter = TimeSpan.FromHours(24);
     private static readonly TimeSpan SummaryCacheDuration = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan VitalsCacheDuration = TimeSpan.FromSeconds(60);
 
@@ -271,38 +269,9 @@ public sealed partial class ChallengePatientDataHandler : IChallengePatientDataH
         return age;
     }
 
-    private News2Dto? ToNews2Dto(News2Result? result)
-    {
-        if (result is null) return null;
-        var isStale = result.BasedOn is { } basedOn && _clock.GetUtcNow() - basedOn > StaleAfter;
-        return new News2Dto(
-            result.Total,
-            result.Band.ToString(),
-            result.Parameters.Select(p => new News2ParameterDto(p.Parameter, p.Value, p.Points)).ToList(),
-            result.Missing,
-            result.IsPartial,
-            result.BasedOn,
-            isStale);
-    }
+    private News2Dto? ToNews2Dto(News2Result? result) => VitalsPresenter.ToNews2Dto(result, _clock.GetUtcNow());
 
-    // Builds latest + last-10 series per vital kind
-    private static ChallengeVitalsDto ToVitalsDto(IReadOnlyList<VitalReading> readings)
-    {
-        VitalTrendDto Trend(VitalKind kind)
-        {
-            var series = readings
-                .Where(reading => reading.Kind == kind)
-                .OrderBy(reading => reading.EffectiveAt)
-                .TakeLast(SeriesLength)
-                .Select(reading => new VitalValueDto(reading.Value, reading.Unit, reading.EffectiveAt))
-                .ToList();
-            return new VitalTrendDto(series.LastOrDefault(), series);
-        }
-
-        return new ChallengeVitalsDto(
-            Trend(VitalKind.SystolicBp), Trend(VitalKind.DiastolicBp), Trend(VitalKind.HeartRate),
-            Trend(VitalKind.RespiratoryRate), Trend(VitalKind.Temperature), Trend(VitalKind.SpO2));
-    }
+    private static ChallengeVitalsDto ToVitalsDto(IReadOnlyList<VitalReading> readings) => VitalsPresenter.ToVitalsDto(readings);
 
     private static string SummaryKey(string id) => $"challenge:summary:{id}";
     private static string VitalsKey(string id) => $"challenge:vitals:{id}";

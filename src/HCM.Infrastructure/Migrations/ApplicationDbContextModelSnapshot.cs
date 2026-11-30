@@ -17,7 +17,7 @@ namespace HCM.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.28")
+                .HasAnnotation("ProductVersion", "8.0.34")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -457,6 +457,51 @@ namespace HCM.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("CaseTypes");
+                });
+
+            modelBuilder.Entity("HCM.Domain.Entities.CaseVitalSign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("EffectiveAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("decimal(7,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CaseId", "Kind", "EffectiveAt");
+
+                    b.ToTable("CaseVitalSigns");
                 });
 
             modelBuilder.Entity("HCM.Domain.Entities.Document", b =>
@@ -1062,6 +1107,17 @@ namespace HCM.Infrastructure.Migrations
                     b.Navigation("CreatedByUser");
                 });
 
+            modelBuilder.Entity("HCM.Domain.Entities.CaseVitalSign", b =>
+                {
+                    b.HasOne("HCM.Domain.Entities.Case", "Case")
+                        .WithMany("VitalSigns")
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Case");
+                });
+
             modelBuilder.Entity("HCM.Domain.Entities.Document", b =>
                 {
                     b.HasOne("HCM.Domain.Entities.Case", "Case")
@@ -1155,6 +1211,8 @@ namespace HCM.Infrastructure.Migrations
                     b.Navigation("StatusHistory");
 
                     b.Navigation("Tasks");
+
+                    b.Navigation("VitalSigns");
                 });
 
             modelBuilder.Entity("HCM.Domain.Entities.CaseTag", b =>

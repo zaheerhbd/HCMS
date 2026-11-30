@@ -78,8 +78,8 @@ public sealed record ChallengeSummaryDto(
     News2Dto? News2,
     DateTimeOffset? LastVitalsAt);
 
-/// <summary>Result of the "Open HCMS case" one-time copy.</summary>
-public sealed record OpenHcmsCaseResultDto(string Mrn, string CaseNumber, bool PatientAlreadyExisted);
+/// <summary>Result of the "Open HCMS case" one-time copy (VitalsCopied = readings stored on the new case).</summary>
+public sealed record OpenHcmsCaseResultDto(string Mrn, string CaseNumber, bool PatientAlreadyExisted, int VitalsCopied = 0);
 
 /// <summary>Result of seeding demo data.</summary>
 public sealed record ChallengeSeedResultDto(int PatientsProcessed, int ResourcesCreated, int ResourcesAlreadyPresent);

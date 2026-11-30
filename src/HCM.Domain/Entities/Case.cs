@@ -26,4 +26,5 @@ public class Case
     public virtual ICollection<CaseTask> Tasks { get; set; } = [];
     public virtual ICollection<Document> Documents { get; set; } = [];
     public virtual ICollection<Appointment> Appointments { get; set; } = [];
+    public virtual ICollection<CaseVitalSign> VitalSigns { get; set; } = [];
 }

@@ -70,6 +70,14 @@
       </div>
     </mat-tab>
 
+    <mat-tab label="Vitals">
+      <ng-template matTabContent>
+        <div class="tab-content">
+          <app-case-vitals [caseNumber]="c.caseNumber" />
+        </div>
+      </ng-template>
+    </mat-tab>
+
     <mat-tab label="Care Team">
       <div class="tab-content">
         <app-care-team [caseNumber]="c.caseNumber"></app-care-team>
