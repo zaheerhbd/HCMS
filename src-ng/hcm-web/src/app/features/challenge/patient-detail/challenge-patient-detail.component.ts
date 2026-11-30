@@ -7,12 +7,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ChallengeService } from '../../../core/services/challenge.service';
-import { BAND_LABEL, ChallengePatient, ChallengeSummary, News2, VitalTrend } from '../../../core/models/challenge.models';
+import { BAND_LABEL, ChallengePatient, ChallengeSummary, News2 } from '../../../core/models/challenge.models';
+import { VitalTile, bandClass, buildNews2Bars, buildVitalTiles, missingLabel, pointsClass } from '../../../shared/vitals/vital-tiles';
 import { HasRoleDirective } from '../../../shared/directives/has-role.directive';
-import { SparklineComponent } from '../sparkline/sparkline.component';
-
-/** One vital tile: label, formatted value, NEWS2 points (null if not scored) and trend. */
-interface VitalTile { key: string; label: string; value: string | null; unit: string; points: number | null; trend: number[]; }
+import { SparklineComponent } from '../../../shared/vitals/sparkline.component';
 
 /**
  * Clinical summary for one patient — everything on one screen, loaded with ONE API call
@@ -48,28 +46,11 @@ export class ChallengePatientDetailComponent implements OnChanges {
   /** Five tiles: BP, HR, RR, Temp, SpO₂ with their NEWS2 points. */
   readonly tiles = computed<VitalTile[]>(() => {
     const summary = this.summary();
-    if (!summary) return [];
-    const vitals = summary.vitals;
-    const points = (parameter: string) => summary.news2?.parameters.find(p => p.parameter === parameter)?.points ?? null;
-    const format = (trend: VitalTrend, digits = 0) => trend.latest ? trend.latest.value.toFixed(digits) : null;
-    const series = (trend: VitalTrend) => trend.series.map(v => v.value);
-    const bp = vitals.systolic.latest && vitals.diastolic.latest ? `${format(vitals.systolic)}/${format(vitals.diastolic)}` : format(vitals.systolic);
-
-    return [
-      { key: 'bp', label: 'BP', value: bp, unit: 'mmHg', points: points('SystolicBp'), trend: series(vitals.systolic) },
-      { key: 'hr', label: 'HR', value: format(vitals.heartRate), unit: '/min', points: points('HeartRate'), trend: series(vitals.heartRate) },
-      { key: 'rr', label: 'RR', value: format(vitals.respiratoryRate), unit: '/min', points: points('RespiratoryRate'), trend: series(vitals.respiratoryRate) },
-      { key: 'temp', label: 'Temp', value: format(vitals.temperature, 1), unit: '°C', points: points('Temperature'), trend: series(vitals.temperature) },
-      { key: 'spo2', label: 'SpO₂', value: format(vitals.spO2), unit: '%', points: points('SpO2'), trend: series(vitals.spO2) },
-    ];
+    return summary ? buildVitalTiles(summary.vitals, summary.news2) : [];
   });
 
   /** NEWS2 parameter bars in chart order. */
-  readonly news2Bars = computed(() => {
-    const news2 = this.summary()?.news2;
-    const order: [string, string][] = [['RespiratoryRate', 'RR'], ['SpO2', 'SpO₂'], ['SystolicBp', 'Sys BP'], ['HeartRate', 'HR'], ['Temperature', 'Temp']];
-    return order.map(([parameter, label]) => ({ label, points: news2?.parameters.find(p => p.parameter === parameter)?.points ?? null }));
-  });
+  readonly news2Bars = computed(() => buildNews2Bars(this.summary()?.news2 ?? null));
 
   ngOnChanges(): void {
     this.load();
@@ -105,7 +86,8 @@ export class ChallengePatientDetailComponent implements OnChanges {
       next: result => {
         this.openingCase.set(false);
         const who = result.patientAlreadyExisted ? `existing patient ${result.mrn}` : `new patient ${result.mrn}`;
-        this.snack.open(`Opened ${result.caseNumber} for ${who}`, 'View case', { duration: 8000 })
+        const vitals = result.vitalsCopied ? ` with ${result.vitalsCopied} vital-sign readings` : '';
+        this.snack.open(`Opened ${result.caseNumber} for ${who}${vitals}`, 'View case', { duration: 8000 })
           .onAction().subscribe(() => this.router.navigate(['/cases', result.caseNumber]));
       },
       error: () => { this.openingCase.set(false); this.snack.open('Couldn\'t open an HCMS case', 'OK', { duration: 3000 }); }
@@ -113,19 +95,11 @@ export class ChallengePatientDetailComponent implements OnChanges {
   }
 
   /** CSS class for a NEWS2 points value. */
-  pointsClass(points: number | null): string {
-    if (points === null) return '';
-    return points >= 3 ? 'crit' : points >= 1 ? 'abn' : '';
-  }
+  pointsClass(points: number | null): string { return pointsClass(points); }
 
   /** CSS class for a band (or "none"). */
-  bandClass(news2: News2 | null): string {
-    return news2 ? `band-${news2.band}` : 'band-none';
-  }
+  bandClass(news2: News2 | null): string { return bandClass(news2); }
 
   /** Human label for missing parameters. */
-  missingLabel(news2: News2): string {
-    const names: Record<string, string> = { RespiratoryRate: 'RR', SpO2: 'SpO₂', SystolicBp: 'systolic BP', HeartRate: 'HR', Temperature: 'temperature' };
-    return news2.missing.map(m => names[m] ?? m).join(', ');
-  }
+  missingLabel(news2: News2): string { return missingLabel(news2); }
 }

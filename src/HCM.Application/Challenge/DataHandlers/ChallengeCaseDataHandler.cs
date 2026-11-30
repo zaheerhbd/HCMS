@@ -4,10 +4,12 @@ using HCM.Application.CaseNotes.DataHandlers;
 using HCM.Application.CaseNotes.DTOs;
 using HCM.Application.Cases.DataHandlers;
 using HCM.Application.Cases.DTOs;
+using HCM.Application.CaseVitals.DataHandlers;
 using HCM.Application.Challenge.DTOs;
 using HCM.Application.Interfaces;
 using HCM.Application.Patients.DataHandlers;
 using HCM.Application.Patients.DTOs;
+using HCM.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace HCM.Application.Challenge.DataHandlers;
@@ -22,6 +24,7 @@ public sealed class ChallengeCaseDataHandler : IChallengeCaseDataHandler
     private readonly IPatientDataHandler _patients;
     private readonly ICaseDataHandler _cases;
     private readonly ICaseNoteDataHandler _notes;
+    private readonly ICaseVitalsDataHandler _vitals;
     private readonly IApplicationDbContext _db;
     private readonly TimeProvider _clock;
 
@@ -30,6 +33,7 @@ public sealed class ChallengeCaseDataHandler : IChallengeCaseDataHandler
         IPatientDataHandler patients,
         ICaseDataHandler cases,
         ICaseNoteDataHandler notes,
+        ICaseVitalsDataHandler vitals,
         IApplicationDbContext db,
         TimeProvider clock)
     {
@@ -37,6 +41,7 @@ public sealed class ChallengeCaseDataHandler : IChallengeCaseDataHandler
         _patients = patients;
         _cases = cases;
         _notes = notes;
+        _vitals = vitals;
         _db = db;
         _clock = clock;
     }
@@ -74,14 +79,19 @@ public sealed class ChallengeCaseDataHandler : IChallengeCaseDataHandler
         var createdCase = await _cases.CreateCaseAsync(mrn, new CreateCaseDto
         {
             CaseTypeId = caseTypeId,
-            Notes = $"Opened from the FHIR challenge triage view (FHIR patient {patient.Id})."
+            Notes = $"Opened from EHR Connect (FHIR patient {patient.Id})."
         }, userId, userId, ct);
 
         // 4. First note = SBAR handoff (vitals, NEWS2, problems, medications)
         var handoff = ChallengeHandoffFormatter.Format(summary, _clock.GetUtcNow());
         await _notes.AddNoteAsync(createdCase.CaseNumber, new CreateCaseNoteDto { Content = handoff }, userId, ct);
 
-        return new OpenHcmsCaseResultDto(mrn, createdCase.CaseNumber, existingMrn is not null);
+        // 5. Copy the vitals the user was looking at (latest 10 per vital) into the case,
+        //    so the case keeps them even if the external server changes later
+        var vitalsCopied = await _vitals.ImportReadingsAsync(
+            createdCase.CaseNumber, VitalsPresenter.ToReadings(summary.Vitals), VitalSignSource.EhrConnect, userId, ct);
+
+        return new OpenHcmsCaseResultDto(mrn, createdCase.CaseNumber, existingMrn is not null, vitalsCopied);
     }
 
     // FHIR gender code → HCMS gender vocabulary (same mapping as the FHIR importer)

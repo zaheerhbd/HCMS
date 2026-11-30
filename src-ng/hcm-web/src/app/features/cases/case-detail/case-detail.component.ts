@@ -19,6 +19,7 @@ import { CaseStatusHistoryComponent } from '../case-status-history/case-status-h
 import { CareTeamComponent } from '../care-team/care-team.component';
 import { CaseNotesComponent } from '../case-notes/case-notes.component';
 import { CaseTasksComponent } from '../tasks/tasks.component';
+import { CaseVitalsComponent } from '../case-vitals/case-vitals.component';
 import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { AuthService } from '../../../core/services/auth.service';
 
@@ -51,7 +52,8 @@ const TRANSITIONS: Record<string, string[]> = {
     CaseStatusHistoryComponent,
     CareTeamComponent,
     CaseNotesComponent,
-    CaseTasksComponent
+    CaseTasksComponent,
+    CaseVitalsComponent
   ],
   templateUrl: './case-detail.component.html',
   styleUrls: ['./case-detail.component.scss']

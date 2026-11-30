@@ -19,6 +19,7 @@ import {
   TaskStatusChangeRequest,
   DocumentDto
 } from '../../../core/models/case.models';
+import { CaseVitals } from '../../../core/models/challenge.models';
 
 @Injectable({ providedIn: 'root' })
 export class CaseService {
@@ -72,6 +73,11 @@ export class CaseService {
   }
 
   // Notes
+  // Vitals stored on the case: latest values, trends and NEWS2
+  getVitals(caseNumber: string): Observable<CaseVitals> {
+    return this.http.get<CaseVitals>(`${this.base}/${caseNumber}/vitals`);
+  }
+
   getNotes(caseNumber: string): Observable<CaseNoteDto[]> {
     return this.http.get<CaseNoteDto[]>(`${this.base}/${caseNumber}/notes`);
   }

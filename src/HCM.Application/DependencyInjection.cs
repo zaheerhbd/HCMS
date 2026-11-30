@@ -5,6 +5,7 @@ using HCM.Application.Reports.DataHandlers;
 using HCM.Application.Auth.DataHandlers;
 using HCM.Application.CareTeam.DataHandlers;
 using HCM.Application.CaseNotes.DataHandlers;
+using HCM.Application.CaseVitals.DataHandlers;
 using HCM.Application.Cases.DataHandlers;
 using HCM.Application.Challenge.DataHandlers;
 using HCM.Application.Documents.DataHandlers;
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<ICaseDataHandler, CaseDataHandler>();
         services.AddScoped<ICareTeamDataHandler, CareTeamDataHandler>();
         services.AddScoped<ICaseNoteDataHandler, CaseNoteDataHandler>();
+        services.AddScoped<ICaseVitalsDataHandler, CaseVitalsDataHandler>();
         services.AddScoped<IUserDataHandler, UserDataHandler>();
         services.AddScoped<ITaskDataHandler, TaskDataHandler>();
         services.AddScoped<IDocumentDataHandler, DocumentDataHandler>();

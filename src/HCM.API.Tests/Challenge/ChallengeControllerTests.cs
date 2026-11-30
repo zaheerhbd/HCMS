@@ -149,6 +149,40 @@ public class ChallengeControllerTests : IClassFixture<ChallengeApiFactory>
         (await ClientAs(role).PostAsync("/api/challenge/seed", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
     [Fact]
+    public async Task OpenCase_CopiesVitalsIntoTheNewCase()
+    {
+        _factory.Gateway.Add("vitals-copy", "Okafor", vitals: true);
+        var admin = await TestAuth.LoginAsClientAsync(_factory, "admin", "Admin@123!");
+
+        var open = await admin.PostAsync("/api/challenge/patients/vitals-copy/open-case", null);
+        open.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await open.Content.ReadFromJsonAsync<OpenHcmsCaseResultDto>();
+        result!.VitalsCopied.Should().Be(5);
+
+        using var vitals = JsonDocument.Parse(await admin.GetStringAsync($"/api/cases/{result.CaseNumber}/vitals"));
+        vitals.RootElement.GetProperty("readingCount").GetInt32().Should().Be(5);
+        vitals.RootElement.GetProperty("news2").GetProperty("band").GetString().Should().Be("High");
+        vitals.RootElement.GetProperty("sources")[0].GetString().Should().Be("EHR Connect");
+    }
+
+    [Fact]
+    public async Task CaseVitals_SeededCase_ReturnsDemoVitals()
+    {
+        var admin = await TestAuth.LoginAsClientAsync(_factory, "admin", "Admin@123!");
+        using var cases = JsonDocument.Parse(await admin.GetStringAsync("/api/cases?page=1&pageSize=1"));
+        var caseNumber = cases.RootElement.GetProperty("items")[0].GetProperty("caseNumber").GetString();
+
+        using var vitals = JsonDocument.Parse(await ClientAs("ReadOnly").GetStringAsync($"/api/cases/{caseNumber}/vitals"));
+
+        vitals.RootElement.GetProperty("readingCount").GetInt32().Should().BeGreaterThanOrEqualTo(36);
+        vitals.RootElement.GetProperty("news2").ValueKind.Should().Be(JsonValueKind.Object);
+    }
+
+    [Fact]
+    public async Task CaseVitals_UnknownCase_Returns404() =>
+        (await ClientAs("Clinician").GetAsync("/api/cases/CASE-1999-00000/vitals")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+    [Fact]
     public async Task OpenCase_AsClinician_Returns403() =>
         (await ClientAs("Clinician").PostAsync("/api/challenge/patients/x/open-case", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 }

@@ -485,9 +485,9 @@ Cancelled → (terminal)
 
 ---
 
-## Module — FHIR Challenge (external FHIR server)
+## Module — EHR Connect (external FHIR server; code name "Challenge")
 
-**Status:** Complete (2026-11-28, branch `feature/fhir-challenge`) · Plan: [FHIR_CHALLENGE_PLAN.md](FHIR_CHALLENGE_PLAN.md)
+**Status:** Complete (2026-11-28, branch `feature/fhir-challenge`) · Plan: [FHIR_CHALLENGE_PLAN.md](FHIR_CHALLENGE_PLAN.md). Shown to users as **EHR Connect** at `/ehr-connect` since 2026-11-29; API routes and class names still say `challenge`.
 
 | Feature | Endpoint | Roles |
 |---|---|---|
@@ -497,10 +497,21 @@ Cancelled → (terminal)
 | Edit name/gender/DOB (If-Match, 409 on conflict) | `PUT /api/challenge/patients/{id}` | Admin, Supervisor, CareCoordinator, Clinician |
 | Clinical summary (one FHIR batch) | `GET /api/challenge/patients/{id}/summary` | all authenticated |
 | SBAR handoff text | `GET /api/challenge/patients/{id}/handoff` | all authenticated |
-| Open HCMS case (one-time copy) | `POST /api/challenge/patients/{id}/open-case` | Admin, Supervisor, CareCoordinator |
+| Open HCMS case (one-time copy of patient, case, SBAR note **and vitals**) | `POST /api/challenge/patients/{id}/open-case` → includes `vitalsCopied` | Admin, Supervisor, CareCoordinator |
 | Seed / top up demo data | `POST /api/challenge/seed` | Admin |
 
-Angular: `features/challenge` → `ChallengeWorkspaceComponent` (split view, `/challenge/patients?id=`), `ChallengePatientDetailComponent`, `ChallengePatientFormComponent` (drawer), `SparklineComponent`; service `core/services/challenge.service.ts`.
+Angular: `features/challenge` → `ChallengeWorkspaceComponent` (split view, `/ehr-connect/patients?id=`), `ChallengePatientDetailComponent`, `ChallengePatientFormComponent` (drawer); service `core/services/challenge.service.ts`. Shared vitals display (`SparklineComponent`, `vital-tiles.ts`) lives in `shared/vitals/`.
+
+### Case vitals
+
+| Feature | Endpoint | Roles |
+|---|---|---|
+| Latest vitals, trends (last 10 per vital) and NEWS2 for a case | `GET /api/cases/{caseNumber}/vitals` | all authenticated |
+
+- Stored in `CaseVitalSigns` (one row per reading: kind, value, unit, time taken, source). Append-only; there is no edit or delete endpoint.
+- **Sources:** `EHR Connect` (copied when a case is opened from EHR Connect: the last 10 readings per vital that the user was looking at) and `Demo seed` (one-time synthetic backfill run by `DataSeeder` for cases that existed when the table was created, spread across NEWS2 Low / Low-medium / Medium / High).
+- Importing the same reading twice (same kind and time) is skipped.
+- Angular: **Vitals** tab on the case page (`features/cases/case-vitals`) with tiles, NEWS2 breakdown and a readings table.
 
 ---
 

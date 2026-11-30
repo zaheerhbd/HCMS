@@ -34,6 +34,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<CaseCaseTag> CaseCaseTags => Set<CaseCaseTag>();
     public DbSet<CareTeamMember> CareTeamMembers => Set<CareTeamMember>();
     public DbSet<CaseNote> CaseNotes => Set<CaseNote>();
+    public DbSet<CaseVitalSign> CaseVitalSigns => Set<CaseVitalSign>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<CaseTask> CaseTasks => Set<CaseTask>();

@@ -77,7 +77,16 @@ export interface ChallengeSummary {
   lastVitalsAt: string | null;
 }
 
-export interface OpenHcmsCaseResult { mrn: string; caseNumber: string; patientAlreadyExisted: boolean; }
+export interface OpenHcmsCaseResult { mrn: string; caseNumber: string; patientAlreadyExisted: boolean; vitalsCopied: number; }
+
+/** Vitals stored on an HCMS case (GET /api/cases/{caseNumber}/vitals). */
+export interface CaseVitals {
+  vitals: ChallengeVitals;
+  news2: News2 | null;
+  lastVitalsAt: string | null;
+  readingCount: number;
+  sources: string[];
+}
 
 /** RFC 7807 body as serialised by ExceptionHandlerMiddleware (PascalCase core + camelCase errors). */
 export interface ChallengeProblem {

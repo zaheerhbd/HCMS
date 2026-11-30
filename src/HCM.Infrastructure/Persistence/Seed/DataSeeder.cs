@@ -28,6 +28,7 @@ public static class DataSeeder
             await SeedCaseTagsAsync(db);
             await SeedProvidersAsync(db);
             await SeedDemoDataAsync(db);
+            await SeedCaseVitalsAsync(db, logger);
         }
         catch (Exception ex)
         {
@@ -368,5 +369,47 @@ public static class DataSeeder
         }
         db.Appointments.AddRange(appointments);
         await db.SaveChangesAsync();
+    }
+
+    // One-time backfill: gives every existing case a 30-hour vitals history so the
+    // case Vitals tab and NEWS2 have something to show. Skipped once any vitals exist,
+    // so cases opened later (e.g. from EHR Connect) only get their real copied vitals.
+    private static async Task SeedCaseVitalsAsync(ApplicationDbContext db, ILogger logger)
+    {
+        if (await db.CaseVitalSigns.AnyAsync()) return;
+
+        var cases = await db.Cases
+            .Where(c => c.IsActive)
+            .OrderBy(c => c.CaseNumber)
+            .Select(c => new { c.Id, c.CaseNumber, c.CurrentStatus, c.ClosedAt })
+            .ToListAsync();
+        if (cases.Count == 0) return;
+
+        var now = DateTimeOffset.UtcNow;
+        for (var index = 0; index < cases.Count; index++)
+        {
+            var caseRow = cases[index];
+
+            // Closed cases get vitals from just before they closed; everything else (including
+            // reopened cases, which keep their old ClosedAt) gets the last 30 hours
+            var anchor = caseRow.CurrentStatus == CaseStatus.Closed && caseRow.ClosedAt is { } closedAt
+                ? new DateTimeOffset(DateTime.SpecifyKind(closedAt, DateTimeKind.Utc))
+                : now;
+            var readings = VitalsSeedGenerator.Generate(caseRow.CaseNumber, VitalsSeedGenerator.ProfileFor(index), anchor);
+
+            db.CaseVitalSigns.AddRange(readings.Select(reading => new CaseVitalSign
+            {
+                CaseId = caseRow.Id,
+                Kind = reading.Kind.ToString(),
+                Value = reading.Value,
+                Unit = reading.Unit,
+                EffectiveAt = reading.EffectiveAt.UtcDateTime,
+                Source = VitalSignSource.DemoSeed,
+                CreatedAt = now.UtcDateTime
+            }));
+        }
+
+        await db.SaveChangesAsync();
+        logger.LogInformation("Seeded demo vitals for {CaseCount} cases", cases.Count);
     }
 }

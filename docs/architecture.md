@@ -224,7 +224,7 @@ Full DDL is in [product-requirements.md](product-requirements.md) § 3.
 ```
 Identity & Access     Users · Roles · UserRoles · RefreshTokens (table exists; refresh flow not wired)
 Patient Management    Patients · PatientInsurance
-Case Management       CaseTypes · Cases · CaseTags · CaseCaseTags · CaseStatusHistory · CaseNotes
+Case Management       CaseTypes · Cases · CaseTags · CaseCaseTags · CaseStatusHistory · CaseNotes · CaseVitalSigns
 Care Team             CareTeamMembers
 Task Management       CaseTasks
 Document Management   Documents
@@ -252,6 +252,7 @@ Full endpoint table is in [product-requirements.md](product-requirements.md) § 
 /api/patients/      → PatientsController      CRUD, search, related cases/documents/appointments
 /api/cases/         → CasesController         CRUD, status transitions, history
 /api/cases/{caseNumber}/notes      → CaseNotesController   list, add (no edit endpoint)
+/api/cases/{caseNumber}/vitals     → CaseVitalsController  read latest vitals, trends, NEWS2 (readings arrive via EHR Connect or seed)
 /api/cases/{caseNumber}/team       → CareTeamController    list, add, remove member
 /api/cases/{caseNumber}/tasks      → TasksController       CRUD, status transitions
 /api/tasks/my                      → TasksController       current user's tasks

@@ -1,0 +1,75 @@
+@if (loading() && !data()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (error()) {
+  <div class="error" role="alert">
+    <span>{{ error() }}</span>
+    <button mat-stroked-button (click)="load()">Try again</button>
+  </div>
+}
+
+@if (!error() && data(); as d) {
+  @if (d.readingCount === 0) {
+    <div class="empty-vitals">
+      No vitals recorded for this case yet. Vitals are copied in when a case is opened from EHR Connect.
+    </div>
+  } @else {
+    <div class="head">
+      <span>Last recorded {{ d.lastVitalsAt | date:'d MMM yyyy, HH:mm' }}</span>
+      @for (label of sourceLabels(); track label) { <span class="chip">{{ label }}</span> }
+    </div>
+
+    <div class="tiles">
+      @for (tile of tiles(); track tile.key) {
+        <div class="tile" [class]="pointsClass(tile.points)">
+          @if (tile.points !== null) { <span class="pts">{{ tile.points }} pt</span> }
+          <div class="lbl">{{ tile.label }}</div>
+          <div class="val">{{ tile.value ?? '—' }} @if (tile.value) { <small>{{ tile.unit }}</small> }</div>
+          <app-sparkline [values]="tile.trend" [label]="tile.label + ' trend'" />
+        </div>
+      }
+    </div>
+
+    <div class="box news">
+      <h3>NEWS2 early-warning score</h3>
+      @if (d.news2; as n) {
+        <div class="news-grid">
+          <div class="score" [class]="bandClass(n)"><b>{{ n.total }}</b>{{ bandLabel[n.band] }}</div>
+          <div>
+            <div class="bars">
+              @for (bar of news2Bars(); track bar.label) {
+                <div [class]="pointsClass(bar.points)"><b>{{ bar.points ?? '–' }}</b>{{ bar.label }}</div>
+              }
+            </div>
+            <p class="foot">
+              @if (n.isPartial) { <strong>Partial score</strong>: not recorded {{ missingLabel(n) }}. }
+              Consciousness and supplemental O₂ are assumed Alert / room air.
+              @if (n.isStale) { <strong class="stale">Vitals are more than 24 hours old.</strong> }
+              Decision support per RCP NEWS2, not a diagnosis.
+            </p>
+          </div>
+        </div>
+      } @else {
+        <span class="band band-none">Not available</span>
+      }
+    </div>
+
+    <div class="box">
+      <h3>Readings</h3>
+      <div class="table-wrap">
+        <table class="readings">
+          <thead>
+            <tr><th scope="col">Taken</th><th scope="col">BP <small>mmHg</small></th><th scope="col">HR <small>/min</small></th><th scope="col">RR <small>/min</small></th><th scope="col">Temp <small>°C</small></th><th scope="col">SpO₂ <small>%</small></th></tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.at) {
+              <tr>
+                <td>{{ row.at | date:'d MMM, HH:mm' }}</td>
+                <td>{{ row.bp }}</td><td>{{ row.hr }}</td><td>{{ row.rr }}</td><td>{{ row.temp }}</td><td>{{ row.spo2 }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+}
