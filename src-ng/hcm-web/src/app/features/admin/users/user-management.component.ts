@@ -130,6 +130,50 @@ export class UserManagementComponent implements OnInit {
 
   // ----- Row actions -----
 
+  // Status text for a locked user: an admin lock has no end time; a timed lockout does
+  describeLock(user: AdminUser): string {
+    if (user.isLockedByAdmin || !user.lockoutEnd) return 'Locked by admin';
+    const until = new Date(user.lockoutEnd).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return `Locked until ${until}`;
+  }
+
+  // Hover text for the lock toggle; explains why it's disabled on your own row
+  lockToggleLabel(user: AdminUser): string {
+    if (this.isSelf(user)) return "You can't lock your own account";
+    return user.isLockedOut ? 'Unlock account' : 'Lock account';
+  }
+
+  // Hover text for the active toggle; explains why it's disabled on your own row
+  activeToggleLabel(user: AdminUser): string {
+    if (this.isSelf(user)) return "You can't deactivate yourself";
+    return user.isActive ? 'Deactivate' : 'Reactivate';
+  }
+
+  toggleLock(user: AdminUser): void {
+    if (user.isLockedOut) this.unlock(user);
+    else this.lock(user);
+  }
+
+  toggleActive(user: AdminUser): void {
+    if (user.isActive) this.deactivate(user);
+    else this.reactivate(user);
+  }
+
+  // Locks the account until an admin unlocks it. Unlike deactivating, the user still
+  // shows as a current team member; they just can't sign in.
+  lock(user: AdminUser): void {
+    this.confirm({
+      title: `Lock ${user.fullName}'s account?`,
+      message: `${user.fullName} will be signed out and can't sign in until an administrator unlocks the account. Use this for a suspected compromised password or a temporary suspension.`,
+      confirmLabel: 'Lock account',
+      tone: 'danger'
+    }).pipe(switchMap(() => this.userService.lock(user.id)))
+      .subscribe({
+        next: () => { this.toast(`${user.fullName} locked.`); this.load(); },
+        error: error => this.toast(apiErrorMessage(error, 'The account could not be locked.'))
+      });
+  }
+
   unlock(user: AdminUser): void {
     this.runAction(this.userService.unlock(user.id), `${user.fullName} unlocked.`);
   }

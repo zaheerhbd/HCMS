@@ -101,6 +101,35 @@ public class AuthDataHandlerTests
     }
 
     [Fact]
+    public async Task LoginAsync_WhenLockedByAdmin_ThrowsWithAdminMessage()
+    {
+        await using var db = TestDbContextFactory.Create();
+        var user = NewUser(lockoutEnd: User.AdminLockoutEnd);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+
+        var sut = new AuthDataHandler(db, new FakeTokenService(), NullLogger<AuthDataHandler>.Instance);
+
+        await sut.Invoking(s => s.LoginAsync(user.Username, "Password1!"))
+            .Should().ThrowAsync<UnauthorizedAccessException>().WithMessage("*locked by an administrator*");
+    }
+
+    [Fact]
+    public async Task LoginAsync_FailedAttemptsOnAdminLockedAccount_DoNotShortenTheLock()
+    {
+        await using var db = TestDbContextFactory.Create();
+        var user = NewUser(failedAttempts: 4, lockoutEnd: User.AdminLockoutEnd);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+
+        var sut = new AuthDataHandler(db, new FakeTokenService(), NullLogger<AuthDataHandler>.Instance);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => sut.LoginAsync(user.Username, "WrongPassword!"));
+
+        (await db.Users.FindAsync(user.Id))!.LockoutEnd.Should().Be(User.AdminLockoutEnd);
+    }
+
+    [Fact]
     public async Task LoginAsync_SuccessfulLogin_ResetsFailedAttemptCounter()
     {
         await using var db = TestDbContextFactory.Create();

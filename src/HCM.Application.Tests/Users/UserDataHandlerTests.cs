@@ -240,6 +240,71 @@ public class UserDataHandlerTests
         (await db.RefreshTokens.SingleAsync(t => t.UserId == user.Id)).IsRevoked.Should().BeTrue();
     }
 
+    // ===== Lock =====
+
+    [Fact]
+    public async Task LockAsync_LocksWithoutExpiryAndRevokesRefreshTokens()
+    {
+        await using var db = await NewDbAsync();
+        var admin = await AddUserAsync(db, "admin1", [RoleNames.Admin]);
+        var user = await AddUserAsync(db, "jdoe", [RoleNames.Clinician]);
+        db.RefreshTokens.Add(new RefreshToken { Id = Guid.NewGuid(), UserId = user.Id, Token = "t", CreatedAt = DateTime.UtcNow, ExpiresAt = DateTime.UtcNow.AddDays(7) });
+        await db.SaveChangesAsync();
+
+        var result = await new UserDataHandler(db).LockAsync(user.Id, admin.Id);
+
+        result.IsLockedOut.Should().BeTrue();
+        result.IsLockedByAdmin.Should().BeTrue();
+        (await db.Users.SingleAsync(u => u.Id == user.Id)).LockoutEnd.Should().Be(User.AdminLockoutEnd);
+        (await db.RefreshTokens.SingleAsync(t => t.UserId == user.Id)).IsRevoked.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task LockAsync_LockingSelf_ThrowsValidationException()
+    {
+        await using var db = await NewDbAsync();
+        var me = await AddUserAsync(db, "me", [RoleNames.Admin]);
+        await AddUserAsync(db, "other", [RoleNames.Admin]);
+
+        await new UserDataHandler(db).Invoking(s => s.LockAsync(me.Id, me.Id))
+            .Should().ThrowAsync<ValidationException>().WithMessage("*your own account*");
+    }
+
+    [Fact]
+    public async Task LockAsync_LockingLastAdminWhoCanSignIn_ThrowsValidationException()
+    {
+        await using var db = await NewDbAsync();
+        var me = await AddUserAsync(db, "me", [RoleNames.Admin]);
+        var other = await AddUserAsync(db, "other", [RoleNames.Admin], lockoutEnd: User.AdminLockoutEnd);
+
+        // "other" is already admin-locked, so "me" is the only Admin left who can sign in
+        await new UserDataHandler(db).Invoking(s => s.LockAsync(me.Id, other.Id))
+            .Should().ThrowAsync<ValidationException>().WithMessage("*one Admin who can sign in*");
+    }
+
+    [Fact]
+    public async Task UnlockAsync_ClearsAdminLock()
+    {
+        await using var db = await NewDbAsync();
+        var user = await AddUserAsync(db, "jdoe", [RoleNames.Clinician], lockoutEnd: User.AdminLockoutEnd);
+
+        var result = await new UserDataHandler(db).UnlockAsync(user.Id);
+
+        result.IsLockedOut.Should().BeFalse();
+        result.IsLockedByAdmin.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ResetPasswordAsync_KeepsAdminLock()
+    {
+        await using var db = await NewDbAsync();
+        var user = await AddUserAsync(db, "jdoe", [RoleNames.Clinician], lockoutEnd: User.AdminLockoutEnd);
+
+        await new UserDataHandler(db).ResetPasswordAsync(user.Id, "BrandNew99");
+
+        (await db.Users.SingleAsync(u => u.Id == user.Id)).LockoutEnd.Should().Be(User.AdminLockoutEnd);
+    }
+
     // ===== Unlock and reset password =====
 
     [Fact]

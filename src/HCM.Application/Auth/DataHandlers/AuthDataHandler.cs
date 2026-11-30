@@ -40,6 +40,9 @@ public class AuthDataHandler : IAuthDataHandler
             throw new UnauthorizedAccessException("Invalid username or password.");
         }
 
+        if (user.IsLockedByAdmin)
+            throw new UnauthorizedAccessException("Account locked by an administrator. Ask an administrator to unlock it.");
+
         if (user.IsLockedOut)
             throw new UnauthorizedAccessException($"Account locked. Try again after {user.LockoutEnd:HH:mm} UTC.");
 
@@ -100,7 +103,8 @@ public class AuthDataHandler : IAuthDataHandler
     private async Task RecordFailedAttempt(HCM.Domain.Entities.User user, CancellationToken cancellationToken)
     {
         user.FailedLoginAttempts++;
-        if (user.FailedLoginAttempts >= MaxFailedAttempts)
+        // Never shorten an admin lock to the 15-minute timed lockout
+        if (user.FailedLoginAttempts >= MaxFailedAttempts && !user.IsLockedByAdmin)
         {
             user.LockoutEnd = DateTime.UtcNow.Add(LockoutDuration);
             _logger.LogWarning("User {Username} locked out after {Attempts} failed attempts", user.Username, user.FailedLoginAttempts);

@@ -22,6 +22,7 @@ export interface AdminUser {
   fullName: string;
   isActive: boolean;
   isLockedOut: boolean;
+  isLockedByAdmin: boolean;   // locked by hand (no expiry) vs. timed lockout after failed sign-ins
   lockoutEnd: string | null;
   lastLoginAt: string | null;
   roles: string[];
@@ -94,6 +95,10 @@ export class UserService {
 
   setActive(id: string, isActive: boolean): Observable<AdminUser> {
     return this.http.put<AdminUser>(`${this.base}/${id}/status`, { isActive });
+  }
+
+  lock(id: string): Observable<AdminUser> {
+    return this.http.post<AdminUser>(`${this.base}/${id}/lock`, {});
   }
 
   unlock(id: string): Observable<AdminUser> {

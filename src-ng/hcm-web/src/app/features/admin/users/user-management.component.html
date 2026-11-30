@@ -75,13 +75,32 @@
                   @if (!user.isActive) {
                     <span class="status-dot off">Deactivated</span>
                   } @else if (user.isLockedOut) {
-                    <span class="status-dot warn">Locked</span>
+                    <span class="status-dot warn">{{ describeLock(user) }}</span>
                   } @else {
                     <span class="status-dot ok">Active</span>
                   }
                 </td>
                 <td class="hide-sm muted">{{ describeLastLogin(user.lastLoginAt) }}</td>
                 <td class="row-actions">
+                  <!-- Quick toggles. Disabled buttons don't fire hover events, so the tooltip sits on a wrapper. -->
+                  @if (user.isActive) {
+                    <span [matTooltip]="lockToggleLabel(user)">
+                      <button mat-icon-button class="toggle lock-toggle" [class.on]="user.isLockedOut"
+                              [disabled]="isSelf(user)" (click)="toggleLock(user)"
+                              [attr.aria-label]="lockToggleLabel(user) + ': ' + user.fullName"
+                              [attr.aria-pressed]="user.isLockedOut">
+                        <mat-icon>{{ user.isLockedOut ? 'lock' : 'lock_open' }}</mat-icon>
+                      </button>
+                    </span>
+                  }
+                  <span [matTooltip]="activeToggleLabel(user)">
+                    <button mat-icon-button class="toggle" [class.off]="!user.isActive"
+                            [disabled]="isSelf(user)" (click)="toggleActive(user)"
+                            [attr.aria-label]="activeToggleLabel(user) + ': ' + user.fullName"
+                            [attr.aria-pressed]="!user.isActive">
+                      <mat-icon>{{ user.isActive ? 'person_off' : 'how_to_reg' }}</mat-icon>
+                    </button>
+                  </span>
                   <button mat-icon-button (click)="openEdit(user)" [attr.aria-label]="'Edit ' + user.fullName" matTooltip="Edit">
                     <mat-icon>edit</mat-icon>
                   </button>
@@ -93,6 +112,8 @@
                     <button mat-menu-item (click)="resetPassword(user)"><mat-icon>key</mat-icon>Reset password</button>
                     @if (user.isLockedOut) {
                       <button mat-menu-item (click)="unlock(user)"><mat-icon>lock_open</mat-icon>Unlock account</button>
+                    } @else if (user.isActive && !isSelf(user)) {
+                      <button mat-menu-item (click)="lock(user)"><mat-icon>lock</mat-icon>Lock account</button>
                     }
                     <hr class="menu-divider">
                     @if (user.isActive) {

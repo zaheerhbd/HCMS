@@ -17,6 +17,11 @@ public class User
     public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 
+    // LockoutEnd value used when an administrator locks an account by hand.
+    // It never expires on its own; only an administrator can unlock it.
+    public static readonly DateTime AdminLockoutEnd = new(9999, 12, 31, 0, 0, 0, DateTimeKind.Utc);
+
     public bool IsLockedOut => LockoutEnd.HasValue && LockoutEnd > DateTime.UtcNow;
+    public bool IsLockedByAdmin => LockoutEnd.HasValue && LockoutEnd >= AdminLockoutEnd;
     public string FullName => $"{FirstName} {LastName}".Trim();
 }
