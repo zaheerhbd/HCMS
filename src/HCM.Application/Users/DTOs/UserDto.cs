@@ -12,6 +12,7 @@ public class UserDto
 
     // True while a lockout from failed sign-in attempts is in force
     public bool IsLockedOut { get; set; }
+    public bool IsLockedByAdmin { get; set; }   // true = locked by hand, no expiry; false = timed lockout after failed sign-ins
     public DateTime? LockoutEnd { get; set; }
 
     // Time of the most recent successful sign-in (null if the user has never signed in)

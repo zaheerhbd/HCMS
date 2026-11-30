@@ -82,6 +82,30 @@ public class UserManagementApiTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task LockThenUnlock_BlocksAndRestoresSignIn()
+    {
+        var admin = await TestAuth.LoginAsClientAsync(_factory, AdminUser, AdminPassword);
+        var create = await admin.PostAsJsonAsync("/api/users", new CreateUserDto
+        {
+            Username = "lock.me", Email = "lock.me@hcms.local", FirstName = "Lock", LastName = "Me",
+            Password = "LockPass1", Roles = ["Clinician"]
+        });
+        var created = await create.Content.ReadFromJsonAsync<UserDto>();
+
+        var lockResponse = await admin.PostAsync($"/api/users/{created!.Id}/lock", null);
+        lockResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await lockResponse.Content.ReadFromJsonAsync<UserDto>())!.IsLockedByAdmin.Should().BeTrue();
+
+        var blocked = await _factory.CreateClient().PostAsJsonAsync("/api/auth/login", new LoginRequest("lock.me", "LockPass1"));
+        blocked.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        (await admin.PostAsync($"/api/users/{created.Id}/unlock", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var allowed = await _factory.CreateClient().PostAsJsonAsync("/api/auth/login", new LoginRequest("lock.me", "LockPass1"));
+        allowed.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task GetUsers_WithBadStatus_Returns400()
     {
         var admin = await TestAuth.LoginAsClientAsync(_factory, AdminUser, AdminPassword);

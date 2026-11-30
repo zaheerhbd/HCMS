@@ -10,6 +10,7 @@ public interface IUserDataHandler
     Task<UserDto> UpdateUserAsync(Guid id, UpdateUserDto dto, CancellationToken ct = default);
     Task<UserDto> AssignRolesAsync(Guid id, IEnumerable<string> roles, Guid actingUserId, CancellationToken ct = default);
     Task<UserDto> SetActiveStatusAsync(Guid id, bool isActive, Guid actingUserId, CancellationToken ct = default);
+    Task<UserDto> LockAsync(Guid id, Guid actingUserId, CancellationToken ct = default);
     Task<UserDto> UnlockAsync(Guid id, CancellationToken ct = default);
     Task ResetPasswordAsync(Guid id, string newPassword, CancellationToken ct = default);
 }

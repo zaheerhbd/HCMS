@@ -72,6 +72,10 @@ public class UsersController : ControllerBase
     public async Task<IActionResult> SetActiveStatus(Guid id, [FromBody] SetActiveStatusDto dto, CancellationToken ct) =>
         Ok(await _handler.SetActiveStatusAsync(id, dto.IsActive, GetCurrentUserId(), ct));
 
+    [HttpPost("{id:guid}/lock")]
+    public async Task<IActionResult> Lock(Guid id, CancellationToken ct) =>
+        Ok(await _handler.LockAsync(id, GetCurrentUserId(), ct));
+
     [HttpPost("{id:guid}/unlock")]
     public async Task<IActionResult> Unlock(Guid id, CancellationToken ct) =>
         Ok(await _handler.UnlockAsync(id, ct));

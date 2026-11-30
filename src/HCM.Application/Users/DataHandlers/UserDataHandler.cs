@@ -210,7 +210,28 @@ public class UserDataHandler : IUserDataHandler
         return await GetUserByIdAsync(id, ct);
     }
 
-    // Clears a sign-in lockout and the failed-attempt counter
+    // Locks an account until an administrator unlocks it, and signs the user out everywhere.
+    // Inputs: the user to lock and the signed-in admin. Returns the updated user.
+    // Guards: no locking yourself, and at least one Admin who can sign in must remain.
+    public async Task<UserDto> LockAsync(Guid id, Guid actingUserId, CancellationToken ct = default)
+    {
+        if (id == actingUserId)
+            throw new ValidationException("You can't lock your own account.");
+
+        var user = await LoadUserAsync(id, ct);
+
+        if (user.IsActive && HasRole(user, RoleNames.Admin) && await CountOtherActiveAdminsAsync(id, ct) == 0)
+            throw new ValidationException("At least one Admin who can sign in is required.");
+
+        user.LockoutEnd = User.AdminLockoutEnd;
+        user.UpdatedAt = DateTime.UtcNow;
+        await RevokeRefreshTokensAsync(id, ct);
+        await _db.SaveChangesAsync(ct);
+
+        return await GetUserByIdAsync(id, ct);
+    }
+
+    // Clears a sign-in lockout (timed or admin) and the failed-attempt counter
     public async Task<UserDto> UnlockAsync(Guid id, CancellationToken ct = default)
     {
         var user = await LoadUserAsync(id, ct);
@@ -223,7 +244,7 @@ public class UserDataHandler : IUserDataHandler
         return await GetUserByIdAsync(id, ct);
     }
 
-    // Sets a new temporary password, clears any lockout and signs the user out everywhere.
+    // Sets a new temporary password, clears a timed lockout and signs the user out everywhere.
     // The password itself is never stored or logged; only its BCrypt hash is saved.
     public async Task ResetPasswordAsync(Guid id, string newPassword, CancellationToken ct = default)
     {
@@ -232,7 +253,8 @@ public class UserDataHandler : IUserDataHandler
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
         user.FailedLoginAttempts = 0;
-        user.LockoutEnd = null;
+        if (!user.IsLockedByAdmin)          // an admin lock stays until someone unlocks it on purpose
+            user.LockoutEnd = null;
         user.UpdatedAt = DateTime.UtcNow;
         await RevokeRefreshTokensAsync(id, ct);
 
@@ -267,10 +289,12 @@ public class UserDataHandler : IUserDataHandler
     private static DateTime? LastLoginOrNull(Dictionary<Guid, DateTime> lastLogins, Guid userId) =>
         lastLogins.TryGetValue(userId, out var last) ? last : null;
 
-    // Counts active Admins other than the given user
+    // Counts Admins other than the given user who can still sign in
+    // (active and not locked by an administrator; a timed lockout clears itself)
     private Task<int> CountOtherActiveAdminsAsync(Guid excludedUserId, CancellationToken ct) =>
         _db.Users.CountAsync(u =>
             u.Id != excludedUserId && u.IsActive &&
+            (u.LockoutEnd == null || u.LockoutEnd < User.AdminLockoutEnd) &&
             u.UserRoles.Any(ur => ur.Role.Name == RoleNames.Admin), ct);
 
     // Marks every still-valid refresh token for the user as revoked
@@ -345,6 +369,7 @@ public class UserDataHandler : IUserDataHandler
         FullName = user.FullName,
         IsActive = user.IsActive,
         IsLockedOut = user.IsLockedOut,
+        IsLockedByAdmin = user.IsLockedByAdmin,
         LockoutEnd = user.IsLockedOut ? user.LockoutEnd : null,
         LastLoginAt = lastLoginAt,
         Roles = user.UserRoles.Select(ur => ur.Role.Name).OrderBy(n => n).ToList(),

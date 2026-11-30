@@ -67,6 +67,13 @@ table.users {
 
 .row-actions { text-align: right; white-space: nowrap; }
 
+// Quick toggles: muted when off, coloured when the state is "on" (locked / deactivated)
+.toggle { color: var(--hc-ink-3); }
+.toggle.on { color: var(--hc-warn); }
+.toggle.off { color: var(--hc-crit); }
+.row-actions > span { display: inline-block; }
+.toggle:disabled { opacity: .3; }   // own row: visibly unavailable; hover text says why
+
 .menu-divider { border: 0; border-top: 1px solid var(--hc-line); margin: 4px 0; }
 
 .danger { color: var(--hc-crit); --mat-menu-item-icon-color: var(--hc-crit); }
